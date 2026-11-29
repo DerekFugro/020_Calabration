@@ -22,23 +22,32 @@ FOURCC reported: not a real code (OpenCV hands back converted BGR frames)
 ```
 
 ## The four questions
-1. **OpenCV DSHOW index ↔ `video_inputs()` order — NOT ANSWERED yet.** The order
+1. **OpenCV DSHOW index ↔ `video_inputs()` order — ANSWERED on ARAN59 (below).** The order
    lists **00-1 before 00-0**, so numbers must never be assumed (as the spec says).
    With no signal both inputs show the same picture, so which index is which input
    can't be seen. Needs a source on one input (e.g. a laptop's HDMI into 00-0).
    **Answered on ARAN59 (2026-11-14, `ARAN59_results.md`):** order 00-1, 00-0, 01-0, 01-1;
    Capture finds inputs by name, and the Magewell library's board/channel = the "BB-C"
    in the name.
-2. **Full native size — partly.** The card delivers **whatever size is asked**
+2. **Full native size — ANSWERED on ARAN59.** The card delivers **whatever size is asked**
    (640x480, 1920x1080, 3840x2160 all came back as asked). With **no size asked it
    silently gives 640x480** — so Capture must always ask for the expected size
    (database/XML), exactly as the spec says. A camera's real native size can only be
    checked with a camera on the input (a van, e.g. ARAN69).
-3. **Busy (ARAN holds the input) — NOT TESTED here.** With FR Video Service running,
+   **Answered on ARAN59 (2026-11-14, `ARAN59_results.md`):** ROW, ForwardRight and
+   RearLeft each send 1920 × 1080 interlaced at 29.97 frames/s (read from the Magewell
+   library), matching the van database (ACS). Asking for 3840 × 2160 makes the card upscale.
+3. **Busy (ARAN holds the input) — NOT NEEDED: Capture never shares with ARAN.** With FR Video Service running,
    both inputs still opened at once: on this PC ARAN's video module does not use the
    Magewell inputs (its cameras are on BitFlow). Needs a van where ARAN collects
    through the Magewell card.
-4. **Pixel formats offered — NOT ANSWERED.** OpenCV does not list them (the FOURCC it
+   **Decided 2026-11-17 (Derek):** ACS and the FR services must be stopped before Capture
+   connects to any camera (Magewell or BitFlow) or starts the POS logger. Capture checks
+   (`src/capture/aran_check.py`: `FR.ACS.exe` and every running `FR …` service) and refuses
+   with "ARAN is running (…). … Close ACS and stop the FR services, then press Try again."
+   So what a busy input looks like no longer matters. Seen on ARAN59 that day with ACS open:
+   FR Video, Poslv, Dmi, Data Manager, Message and Backup services running.
+4. **Pixel formats offered — NOT ANSWERED (not needed for v1).** OpenCV does not list them (the FOURCC it
    reports is not a real code). Needs DirectShow `IAMStreamConfig` (or the Magewell
    SDK, Phase 7). Not needed for v1: OpenCV converts to BGR.
 

@@ -9,7 +9,7 @@ Phase 9 (Derek, 2026-11-14):
     file first and deleted after the restore, so if Capture crashes or is killed, the next
     open still knows the original trigger and puts it back (checked on ARAN99's GOX:
     FrameStart On / Line7 -> Off while open -> On again after close).
-  * Refuse while ARAN's "FR Video Service" is running: it may hold the board.
+  * Refuse while ARAN (ACS or an FR service) is running: it may hold the board (aran_check).
   * Only open a board Windows lists: opening a board that isn't there pops up a BitFlow
     "Internal SDK Error" dialog that waits for a click (bench, 2026-11-14).
   * Frames come as Bayer; the camera's "BayerRG" is OpenCV's BayerBG (checked by eye on
@@ -32,10 +32,10 @@ import json
 
 import numpy as np
 
+from src.capture import aran_check
 from src.capture.source import OpenResult
 
 SDK_ROOT = Path(os.environ.get("SURVEYOR_BITFLOW_SDK", r"C:\BitFlow SDK 6.5"))
-SERVICE = "FR Video Service"
 WAIT_MS = 500
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
@@ -93,10 +93,6 @@ def support(port: str) -> tuple[bool, str]:
     if n >= boards_on_pc():
         return False, f"BitFlow camera: board {n} is not on this PC."
     return True, ""
-
-
-def video_service_running() -> bool:
-    return "RUNNING" in _run(["sc", "query", SERVICE]).upper()
 
 
 def load_genicam_settings() -> None:
@@ -223,9 +219,9 @@ class BitFlowSource:
         """width/height are ignored: a CoaXPress camera sends its own size (shown, and warned
         about if the database says otherwise)."""
         who = self.camera or "The camera"
-        if video_service_running():
-            return OpenResult(False, f"ARAN's {SERVICE} is running and may be using the BitFlow card. "
-                                     "Stop it first, then press Try again.")
+        found = aran_check.running()
+        if found:
+            return OpenResult(False, aran_check.message(found))
         if self.board >= boards_on_pc():
             return OpenResult(False, f"{who}: BitFlow board {self.board} is not on this PC.")
         load_genicam_settings()

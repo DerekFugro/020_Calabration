@@ -80,9 +80,10 @@ Magewell PC before any GUI is written.
 
 ### Done when:
 - [x] `comtypes` installed; `requirements.txt` updated; existing tests pass.
-- [ ] `bench_results.md` answers all four questions with real output from ARAN99.
-      *Partly: size behaviour and no-signal bars answered; which DSHOW index is which
-      input, busy behaviour and pixel formats need a camera / a van (field_test_v1.md).*
+- [x] `bench_results.md` answers the questions that matter (ARAN99 + ARAN59).
+      *Index order and native size answered on ARAN59 (2026-11-14). Busy input: not needed,
+      Capture refuses while ACS or an FR service runs (Derek, 2026-11-17, `aran_check.py`).
+      Pixel formats: not answered, not needed for v1 (OpenCV gives BGR).*
 - [x] Derek has read the bench results and said "proceed".
 
 ---

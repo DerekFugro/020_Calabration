@@ -5,7 +5,7 @@ import types
 import numpy as np
 import pytest
 
-from src.capture import bitflow
+from src.capture import aran_check, bitflow
 
 W, H = 64, 48
 
@@ -76,7 +76,6 @@ def fake_module(cam: FakeCamera, frames=True):
 @pytest.fixture
 def card(monkeypatch, tmp_path):
     monkeypatch.setattr(bitflow, "restore_file", lambda board: tmp_path / f"board{board}_trigger.json")
-    monkeypatch.setattr(bitflow, "video_service_running", lambda: False)
     monkeypatch.setattr(bitflow, "boards_on_pc", lambda: 1)
     monkeypatch.setattr(bitflow, "load_genicam_settings", lambda: None)
 
@@ -102,7 +101,7 @@ def test_free_run_while_open_and_trigger_put_back_on_close(card):
 
 def test_refuses_while_aran_video_service_runs(card, monkeypatch):
     cam = FakeCamera(); card(cam)
-    monkeypatch.setattr(bitflow, "video_service_running", lambda: True)
+    monkeypatch.setattr(aran_check, "running", lambda: ["FR Video Service"])
     r = bitflow.BitFlowSource(0, "Right").open()
     assert not r.ok and "FR Video Service" in r.message and not cam.log      # board never touched
 

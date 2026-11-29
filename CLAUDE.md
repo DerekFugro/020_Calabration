@@ -39,6 +39,9 @@ context], [inference]. Never claim something is tested or done unless it was.
   trigger is switched off while Capture has it and is always put back
   (`src/capture/bitflow.py`, with a crash-safe restore file). Never open the BitFlow
   card while FR Video Service runs. Never touch a camera another program is using.
+- ACS and the FR services must be stopped before Capture opens any camera or starts the
+  POS logger; Capture refuses while they run (`src/capture/aran_check.py`). Capture never
+  stops them itself.
 - Ask Derek before: starting/stopping services, installing software or Setup.exe,
   opening a camera on a van, anything with an admin prompt.
 - Moving files is fine when it is the app's job (Superseded, NotUsed); never delete

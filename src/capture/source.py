@@ -2,6 +2,7 @@
 
 Read only: open, read frames, close.  Never changes camera or card settings, never retries
 in a loop, never tries to take an input from another program (first connect wins).
+Refuses to open while ARAN (ACS or an FR service) is running (aran_check, Derek 2026-11-17).
 Always ask for the expected size: with no size asked the card gives 640x480 (bench test).
 Broadcast cameras run at 30 - 60 frames/s; photos need about one a second, so a DirectShow
 source is read once a second (READ_EVERY_S) - checked on ARAN59 ROW: after a 1 s pause the read
@@ -16,6 +17,7 @@ from typing import Protocol
 
 import numpy as np
 
+from src.capture import aran_check
 from src.capture.nosignal import colour_bars
 
 
@@ -55,6 +57,9 @@ class DShowSource:
     def open(self, width: int = 0, height: int = 0) -> OpenResult:
         import cv2
         self.close()
+        found = aran_check.running()              # Derek 2026-11-17: never share a camera with ARAN
+        if found:
+            return OpenResult(False, aran_check.message(found))
         signal = None
         if self.port:
             from src.capture.magewell import camera_signal

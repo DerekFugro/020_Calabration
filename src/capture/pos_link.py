@@ -25,6 +25,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 
+from src.capture import aran_check
+
 POS_INSTALLED = r"C:\Program Files\Fugro Roadware\ACSApps\POSProcessing"
 POS_SOURCE = r"E:\DP\POSProcessor"          # development PC only
 EXE = "POSProcessing.exe"
@@ -158,6 +160,9 @@ class PosLink:
     # ---- start --------------------------------------------------------------------------
     def start(self, out: str) -> None:
         """Start the POS logger recording into `out` (it makes SurveyorPOS_<date time> there)."""
+        found = aran_check.running()          # Derek 2026-11-17: the POS logger can't run beside ARAN
+        if found:
+            raise PosError(aran_check.message(found, "start POS logging", "then start again"))
         argv = [a.replace("{out}", out) for a in self._argv] if self._argv else app_argv(self.app_dir, out)
         cwd = self._cwd or self.app_dir
         if not os.path.isfile(argv[0]) or not os.path.isdir(cwd):
