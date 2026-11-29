@@ -22,7 +22,8 @@ import numpy as np
 PHOTOS = 5                 # photos per position (all kept; the solve uses the sharpest)
 PHOTO_EVERY_S = 1.0        # Magewell inputs are read once a second
 MARK_SECONDS = 300.0       # POS logging per position (Derek: 5 minutes)
-MIN_POSITIONS = 3          # the camera position solve needs at least 3 per camera
+MIN_POSITIONS = 5          # Derek 2026-11-29: at least 5 positions per camera ...
+MAX_POSITIONS = 7          # ... up to 7 (the site's positions; ROW all 7, then the next camera)
 
 # "The van moved" is judged by position, speed, roll and pitch - NOT heading: on a parked van
 # (ARAN59, 2026-11-15, 5 minutes) the position stayed within 2 cm and speed 0, roll / pitch

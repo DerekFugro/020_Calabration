@@ -217,3 +217,14 @@ def test_pos_app_missing_is_said_plainly(app, tmp_path, monkeypatch):
         assert w._os.light.text() == "No POS logging" and not w._os.save_btn.isEnabled()
     finally:
         w.close()
+
+
+@pytest.mark.parametrize("n, words", [(0, "at least 5 needed, up to 7"), (4, "at least 5 needed, up to 7"),
+                                      (5, "enough for this camera (up to 7)"), (7, "all done for this camera")])
+def test_tally_five_to_seven_positions(app, n, words):
+    """Derek 2026-11-29: at least 5 positions per camera, up to 7."""
+    from src.capture.oldschool_panel import OldSchoolPanel
+    p = OldSchoolPanel(lambda: None)
+    p._camera, p._passed = "ROW", {"ROW": n}
+    p._update_tally()
+    assert p.tally.text().startswith(f"ROW: {n} position") and words in p.tally.text()

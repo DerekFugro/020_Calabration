@@ -394,7 +394,10 @@ Shown when the 5 minutes end, one line, PASS / NOT PASSED like the rest of the a
       second, no gaps, groups 1/2/3, lever arms; each position CSV 15 000/15 000 readings,
       the same as the recording; 5/5 photos open, 1920 x 1080, taken within 1 s of the mark.
 - [x] Closing Capture stops the POS logger cleanly (`bye`, exit 0, not killed).
-- [ ] On a van, the full test: several cameras, ≥ 3 positions each (Derek, when ready).
+- [ ] On a van, the full test: several cameras, 5 to 7 positions each, ROW first (Derek, when ready).
+  Derek 2026-11-29: at least 5 positions per camera, up to 7; the crew picks ROW, does all its
+  positions, then the next camera. They align one camera at a time and may take a long while
+  between positions: Capture waits for their Save image (no time limit).
 - [ ] Camera position (Load Extrinsic) solves that folder at a surveyed site; report looked at.
 
 **Found 2026-11-15:** ARAN59's PC clock was **59 minutes fast** and not synced ("Local CMOS

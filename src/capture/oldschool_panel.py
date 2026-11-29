@@ -270,9 +270,14 @@ class OldSchoolPanel(QWidget):
         if not self._camera:
             self.tally.setText(""); return
         n = self._passed.get(self._camera, 0)
-        need = osc.MIN_POSITIONS
-        self.tally.setText(f"{self._camera}: {n} position{'s' if n != 1 else ''} passed"
-                           + (f" (at least {need} needed)" if n < need else " - enough for this camera"))
+        need, most = osc.MIN_POSITIONS, osc.MAX_POSITIONS
+        if n < need:
+            more = f" (at least {need} needed, up to {most})"
+        elif n < most:
+            more = f" - enough for this camera (up to {most})"
+        else:
+            more = " - all done for this camera: pick the next camera"
+        self.tally.setText(f"{self._camera}: {n} position{'s' if n != 1 else ''} passed{more}")
 
     def _show_status(self, st) -> None:
         self._show_light(st.light if st.logging else "red", st.message or "POS", st.detail)
