@@ -20,7 +20,7 @@ from src.styles import STYLESHEET_MAIN
 CHOICES = [  # key, label, explanation, available now
     ("capture", "Collect lens photos", "Live picture from a van camera; grab the board photos.", True),
     ("intrinsic", "Calibrate lens", "Grade a camera's board photos and make its lens file.", True),
-    ("capture_os", "Collect Old School photos", "One camera at a time: a few photos and 5 minutes of POS data at each position.", True),
+    ("capture_os", "Collect Old School photos", "One camera at a time: a few photos and 2 minutes of POS data at each position.", True),
     ("extrinsic", "Camera position", "Old School photos -> the camera's angles, height and lever arms.", True),
 ]
 

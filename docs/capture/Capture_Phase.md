@@ -287,7 +287,8 @@ Not done yet: "no signal" before opening.
   `docs/Comunication4OtherApps.md`). At each position the crew clicks **Save image**:
   Capture makes `<site>\<camera>\PositionN\`, saves the photo there, and sends the POS
   logger a `mark` **with that folder**, so the POS CSV is written into the same folder.
-- The POS logs **5 minutes** per position (the van stays parked).
+- The POS logs **2 minutes** per position (the van stays parked). Derek 2026-12-02: 5 minutes
+  was too long; 2 is good.
 - Old School uses the **POS logger's values as they are** (position, heading, roll, pitch).
 
 ### Folder layout
@@ -325,7 +326,7 @@ Not done yet: "no signal" before opening.
    opened: the mark CSV, `marks.csv` (full path) and one `.000` in `SurveyorPOS_<date time>`.
 3. **Capture, Old School mode** (`--old-school <site folder>`): same window and camera bar,
    one camera picked; the POS light (green / orange / red + the POS app's message) shown
-   big; **Save image** only when `ok_to_collect` is true; after Save, a 5-minute countdown
+   big; **Save image** only when `ok_to_collect` is true; after Save, a 2-minute countdown
    ("Keep the van parked") until `mark_done`; then the position's rating (below) and
    "Move to the next position" or "Redo this position". The next
    free `PositionN` is found from the folder (a redo never overwrites).
@@ -367,14 +368,14 @@ Not done yet: "no signal" before opening.
   `--out` is that folder.
 - **Photos per position:** a few (e.g. 5, 1 s apart), **all kept**; the calibration app
   uses the sharpest one. `oldschool.py` must pick among several photos (it takes the first today).
-- **During the 5 minutes:** wait. Save image is off until the POS CSV is done; one camera
+- **During the 2 minutes:** wait. Save image is off until the POS CSV is done; one camera
   per position.
 - **POS goes orange / red:** each position is **rated** (images and POS data), not just kept
   or dropped. Rating rules: below, to confirm with Derek.
 
 ### Position rating (agreed 2026-11-15; exact limits set on the first real van run)
-Shown when the 5 minutes end, one line, PASS / NOT PASSED like the rest of the app:
-- **POS:** PASS if the light stayed green the whole 5 minutes (full navigation, 5+
+Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the app:
+- **POS:** PASS if the light stayed green the whole 2 minutes (full navigation, 5+
   satellites, position RMS < 1 m) and the van did not move (roll / pitch / heading spread
   small). Otherwise NOT PASSED: "POS lost accuracy" or "the van moved".
 - **Photos:** PASS if at least one photo is sharp and has a picture (not the card's

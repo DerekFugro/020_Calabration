@@ -36,7 +36,7 @@ def main() -> int:
     ap.add_argument("--out", default=r"E:\DP\SurveyorTest_OldSchool")
     ap.add_argument("--camera", default="ROW")
     ap.add_argument("--serial", default="99000001")
-    ap.add_argument("--mark-seconds", type=float, default=10.0, help="POS logging per position (real: 300)")
+    ap.add_argument("--mark-seconds", type=float, default=10.0, help="POS logging per position (real: 120)")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
     run = Path(a.out) / datetime.now().strftime("FullProcess_%Y%m%d_%H%M%S")

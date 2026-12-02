@@ -1,6 +1,6 @@
 """oldschool_fulltest.py - Old School collection on the real van, van parked (Phase 8).
 
-    .venv\\Scripts\\python.exe tools\\oldschool_fulltest.py [--positions 3] [--seconds 300]
+    .venv\\Scripts\\python.exe tools\\oldschool_fulltest.py [--positions 5] [--seconds 120]
 
 Real SurveyorCapture (Old School mode), real cameras from the van database, real POS logger
 (the installed POSProcessing.exe).  Driven like a crew would: for each camera, Save image at
@@ -32,8 +32,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=r"E:\DP\SurveyorTest_OldSchool")
     ap.add_argument("--van", default="ARAN59")
-    ap.add_argument("--positions", type=int, default=3)
-    ap.add_argument("--seconds", type=float, default=300.0)
+    ap.add_argument("--positions", type=int, default=5)
+    ap.add_argument("--seconds", type=float, default=120.0)
     ap.add_argument("--cameras", default="", help="comma list; default all usable")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT))

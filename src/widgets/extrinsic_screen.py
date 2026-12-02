@@ -466,7 +466,7 @@ class ExtrinsicScreen(QWidget):
             if getattr(v, "source", "aran") == "pos":
                 L.append(f"Van (POS logger, {v.rows} readings): heading {v.heading:.2f} (true), pitch {v.pitch:.2f}, "
                          f"roll {v.roll:.2f}; roll / pitch moved {v.spread_deg:.2f} deg while parked, heading "
-                         f"wandered {v.heading_spread_deg:.2f} deg (5-minute average used).")
+                         f"wandered {v.heading_spread_deg:.2f} deg (average over the logging used).")
             else:
                 L.append(f"Van: heading {v.heading:.2f} (true), pitch {v.pitch:.2f}, roll {v.roll:.2f}, GPS {v.gps_status}, "
                          f"moved {v.spread_deg:.2f} deg while parked.")

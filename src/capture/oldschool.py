@@ -2,8 +2,8 @@
 
 Derek, 2026-11-15:
   <root picked by the crew>\\ExtrinsicAran<XX>_<YYYYMMDD_HHMMSS>\\<camera>\\Position<N>\\
-      a few photos + the POS logger's 5-minute CSV + CAPTURE_*.json (with the rating)
-  One camera at a time; the crew waits the 5 minutes; each position is rated PASS / NOT PASSED:
+      a few photos + the POS logger's 2-minute CSV + CAPTURE_*.json (with the rating)
+  One camera at a time; the crew waits the 2 minutes; each position is rated PASS / NOT PASSED:
     POS     PASS if the light stayed green the whole time and the van did not move
     photos  PASS if at least one photo is sharp and shows a picture (not "no signal")
   NOT PASSED -> "Redo this position" (the folder is kept; the next Save makes Position<N+1>).
@@ -21,7 +21,7 @@ import numpy as np
 
 PHOTOS = 5                 # photos per position (all kept; the solve uses the sharpest)
 PHOTO_EVERY_S = 1.0        # Magewell inputs are read once a second
-MARK_SECONDS = 300.0       # POS logging per position (Derek: 5 minutes)
+MARK_SECONDS = 120.0       # POS logging per position (Derek 2026-12-02: 2 minutes; was 5)
 MIN_POSITIONS = 5          # Derek 2026-11-29: at least 5 positions per camera ...
 MAX_POSITIONS = 7          # ... up to 7 (the site's positions; ROW all 7, then the next camera)
 
@@ -29,7 +29,7 @@ MAX_POSITIONS = 7          # ... up to 7 (the site's positions; ROW all 7, then 
 # (ARAN59, 2026-11-15, 5 minutes) the position stayed within 2 cm and speed 0, roll / pitch
 # within 0.025 deg, but the POS heading wandered 0.21 deg (and 0.5 deg over 30 minutes).
 # The heading spread is kept in the log.  Limits are first guesses, to set on more van runs.
-MAX_TILT_SPREAD_DEG = 0.10  # roll / pitch over the 5 minutes (parked: 0.025)
+MAX_TILT_SPREAD_DEG = 0.10  # roll / pitch over the logging (parked: 0.025 in 5 min)
 MAX_MOVE_M = 0.10           # position spread, metres (parked: 0.018)
 MAX_SPEED_MPS = 0.10        # (parked: 0.0)
 MIN_ROWS_PER_S = 40        # POS Group 1 is ~50 a second

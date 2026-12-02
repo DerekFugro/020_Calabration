@@ -10,7 +10,7 @@
 SurveyorCapture's Old School mode (Phase 8, 2026-11-15) makes
 ExtrinsicAran<XX>_<date time>/<camera>/Position<N>/
     <camera>_<time>.jpg x 5   the photo used is the sharpest (the log's best_photo)
-    NN_<camera>_Position<N>.csv   the POS logger's 5 minutes: lat_deg, lon_deg, height_m
+    NN_<camera>_Position<N>.csv   the POS logger's 2 minutes: lat_deg, lon_deg, height_m
                            (ellipsoidal, METRES), roll_deg, pitch_deg, heading_deg ... used as
                            they are (Derek); the date comes from the log, not the folder name
     CAPTURE_*.json         Capture's log with the position's rating: NOT PASSED is left out
@@ -114,7 +114,7 @@ def read_van_pose(path: str) -> VanPose | None:
     hd_dev = (hd - hd_c + 180) % 360 - 180
     # The POS heading wanders on a parked van (ARAN59 2026-11-15: 0.1-0.2 deg in 5 min while the
     # position stayed within 2 cm): for POS data "moved" is roll / pitch only and the heading
-    # wander is kept apart (Derek: log it, never fail on it).  The 5-minute mean is used.
+    # wander is kept apart (Derek: log it, never fail on it).  The mean over the logging is used.
     hd_spread = float(np.ptp(hd_dev))
     tilt = float(max(np.ptp(a[:, 0]), np.ptp(a[:, 1])))
     spread = tilt if pos else max(tilt, hd_spread)

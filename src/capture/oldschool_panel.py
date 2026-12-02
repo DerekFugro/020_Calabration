@@ -1,9 +1,9 @@
 """oldschool_panel.py - Capture's Old School panel (Phase 8): the POS light, Save image, the
-5-minute wait and each position's rating.  The window owns the camera and saves the photos.
+2-minute wait and each position's rating.  The window owns the camera and saves the photos.
 
 One position (Derek, 2026-11-15):
   1. Save image (only when the camera is live and the POS light is green)
-  2. make <site>\\<camera>\\Position<N>, ask the POS logger to log 5 minutes into it (mark)
+  2. make <site>\\<camera>\\Position<N>, ask the POS logger to log 2 minutes into it (mark)
   3. the window takes a few photos into the same folder (want_photos -> photos_done)
   4. "Keep the van parked" countdown until the POS logger says the mark is done
   5. the rating: PASS / NOT PASSED + why; NOT PASSED says "Redo this position"
@@ -23,7 +23,7 @@ from src.capture.pos_link import PosError, PosLink
 from src.styles import SPACING
 
 LIGHT = {"green": "rgb(40,170,60)", "orange": "rgb(220,140,20)", "red": "rgb(200,50,50)", "grey": "rgb(90,90,90)"}
-FINISH_GRACE_S = 30.0          # mark_done should come at 300 s; after 330 s it never will
+FINISH_GRACE_S = 30.0          # mark_done should come at the end (120 s); 30 s later it never will
 PHOTOS_WAIT_S = 30.0           # the photos should take ~5 s
 
 

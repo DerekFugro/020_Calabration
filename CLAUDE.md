@@ -104,7 +104,7 @@ context], [inference]. Never claim something is tested or done unless it was.
   logging at the same time). Test runs go to `E:\DP\SurveyorTest_OldSchool\` (Derek can
   open it), not only the scratchpad.
 - **Whole Old School process without a van:** `tools/oldschool_dryrun.py`. On the van (real
-  cameras + POS, van parked): `tools/oldschool_fulltest.py` (~5 min per position; run in the background).
+  cameras + POS, van parked): `tools/oldschool_fulltest.py` (~2 min per position; run in the background).
 - **POS stuck orange "Fine alignment" on a parked van (ARAN59, 2026-11-29):** restarting the PCS
   fixed it (Derek). Capture can't Save until the POS is green.
 - **Old School counts (Derek, 2026-11-29):** 5 to 7 positions per camera, ROW first, one camera at
