@@ -3,16 +3,20 @@ GCP tool's (GcpCal.Core CalibrationParameters.cs).
 
     <Vehicle>_<Camera>_<Serial>_<yyyy-MM-dd-HH-mm-ss>-UTC.cal     (NOT_PASSED_ in front if not passed)
 
+    <same name>_newLeverArms.cal                                   the same with this app's up lever arm
+
 Conventions: docs/ivision_cal/convention.md.  Decisions (Derek, 2026-12-03):
-  * angles from this app's camera place, heading TRUE-NORTH-CORRECT (the old tool's headings were
-    about 1.5 deg off at Richmond: it used the POS true heading as UTM grid heading);
-  * lens = the lens the camera was solved with, unchanged;
-  * CalibrationDate = when the Old School photos were collected;
-  * forward / right lever arms from the van's VBS GPS position (about ±0.3 m: warned);
-  * up lever arm = camera minus the POS point, along the van's up axis (the old tool's meaning).
-    It needs the van's GPS height and the site's geoid value (GEOID18 checked at Richmond).
-An old-tool-style copy (the old tool's heading and height errors kept on purpose) goes in
-OldToolStyle/ under the same name (Derek, 2026-12-03): cal_values(..., old=True).
+  * The normal file matches the old GCP tool, which iVision was built and tested with: the old
+    models work, so they stay until our own iVision test says otherwise.
+      - heading the old tool's way: the POS true heading used as UTM grid heading (iVision chains
+        the camera onto a UTM van pose with the POS heading as it is, so this is what fits it);
+      - up lever arm with the old tool's control-height error (site.yaml old_tool_up_offset_m,
+        -0.456 m at Richmond; a site without it gets this app's up, with a warning).
+  * _newLeverArms: the same file with this app's up lever arm (the real camera height above the
+    POS point) - for the iVision test.  Heading, pitch, roll as in the normal file.
+  * The true-north heading is kept in the result's YAML only (no .cal gets it).
+  * lens = the lens the camera was solved with, unchanged; CalibrationDate = Old School collection;
+  * forward / right lever arms from the van's VBS GPS position (about ±0.3 m: warned).
 """
 
 from __future__ import annotations
@@ -32,15 +36,14 @@ ARAN_FT = 0.3048                                         # ARAN ReviewData Eleva
 
 LEVER_WARNING = ("iVision .cal: forward / right lever arms come from the van's VBS GPS position "
                  "(about ±0.3 m).")
-UP_WARNING = ("iVision .cal: the up lever arm is 0.45 m higher than the old GCP tool gave on ARAN71: the old "
-              "tool's control heights were turned into ellipsoid heights 0.46 m too low. This app uses the "
-              "site geoid ({n:g} m) and the NAD83 to WGS84 shift (checked against NGS GEOID18, 2026-12-03).")
-
-
-OLD_WARNING = ("Old-tool-style .cal (OldToolStyle folder): copies the old GCP tool's two errors on purpose - "
-               "heading not turned to true north (about 1.5 deg at Richmond) and its control heights (up lever "
-               "arm). Push it only if iVision is known to expect the old tool's numbers; the main .cal is the "
-               "correct one.")
+OLD_UP_NOTE = ("iVision .cal: the up lever arm is made the old GCP tool's way ({off:+.3f} m from its control "
+               "heights at {site}), as iVision has been tested with. The real camera height above the POS point "
+               "is in the _newLeverArms file.")
+NEW_UP_NOTE = ("iVision .cal (_newLeverArms): the up lever arm is the real camera height above the POS point "
+               "(site geoid {n:g} m, checked with NGS GEOID18). Use it for the iVision test; the normal file "
+               "keeps the old tool's value.")
+NO_OLD_UP = ("iVision .cal: the old tool's height error at {site} is not known (site.yaml old_tool_up_offset_m), "
+             "so the normal file has this app's up lever arm too.")
 
 
 def cal_angles(R_bc: np.ndarray) -> tuple[float, float, float]:
@@ -129,15 +132,16 @@ def setup_lever(sr, site, old: bool = False) -> np.ndarray | None:
     return out
 
 
-def cal_values(cam, site, old: bool = False) -> dict:
-    """The CameraPosition numbers and the warnings that go with them.
+def cal_values(cam, site, grid_heading: bool = True, old_up: bool = True) -> dict:
+    """The CameraPosition numbers and the notes that go with them.
 
-    old=True: the numbers the old GCP tool would have written (Derek, 2026-12-03: keep a copy in
-    case iVision or something after it makes up for the old tool's habits): heading not turned to
-    true north, up lever arm with the old control-height error (site.yaml old_tool_up_offset_m)."""
+    Defaults = the normal .cal (the old GCP tool's way, see the module text).
+    old_up=False: this app's up lever arm (the _newLeverArms file).
+    grid_heading=False, old_up=False: the true-north numbers (kept in the YAML only)."""
     if cam.R_bc is None:
         raise ValueError("no camera place to write")
     used = [sr for sr in cam.setups if sr.passed and sr.solve is not None]
+    old = grid_heading
     if old:
         dset = [sr for sr in used if getattr(sr, "counts_for_direction", False)] or used
         Rs = []
@@ -159,17 +163,15 @@ def cal_values(cam, site, old: bool = False) -> dict:
     tall = [lv[2] for sr, lv in levs if getattr(sr, "counts_for_height", False) and math.isfinite(lv[2])]
     ups = tall or [lv[2] for _sr, lv in levs if math.isfinite(lv[2])]
     warnings = [LEVER_WARNING]
-    if old:
-        warnings.insert(0, OLD_WARNING)
     if ups:
         up = float(np.mean(ups))
-        if not old:
-            warnings.append(UP_WARNING.format(n=site.geoid_n_m))
+        if not old_up:
+            warnings.append(NEW_UP_NOTE.format(n=site.geoid_n_m))
         elif site.old_tool_up_offset_m is not None:
             up += site.old_tool_up_offset_m
+            warnings.append(OLD_UP_NOTE.format(off=site.old_tool_up_offset_m, site=site.name))
         else:
-            warnings.append(f"Old-tool-style .cal: the old tool's height error at {site.name} is not known "
-                            "(site.yaml old_tool_up_offset_m), so its up lever arm is this app's.")
+            warnings.append(NO_OLD_UP.format(site=site.name))
     else:
         up = float(cam.up_ground_m)
         warnings.append("iVision .cal: no van GPS height in the pose files, so the up lever arm is the camera "
@@ -223,15 +225,19 @@ def _photo_size(cam) -> tuple[int, int]:
     return 0, 0
 
 
+NEW_LEVER_SUFFIX = "_newLeverArms"
+
+
 def write_cal(cam, site, serial: str, intrinsic, out_dir, now: datetime | None = None,
-              values: dict | None = None) -> Path:
-    """Write the .cal into out_dir; NOT_PASSED_ in front when the camera did not pass."""
+              values: dict | None = None, suffix: str = "") -> Path:
+    """Write the .cal into out_dir; NOT_PASSED_ in front when the camera did not pass;
+    suffix (e.g. NEW_LEVER_SUFFIX) goes just before .cal."""
     values = values or cal_values(cam, site)
     w, h = (getattr(intrinsic, "width", 0), getattr(intrinsic, "height", 0)) if intrinsic else (0, 0)
     if not (w and h):
         w, h = _photo_size(cam)
     utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     pre = "" if cam.passed else "NOT_PASSED_"
-    path = Path(out_dir) / f"{pre}{cam.van}_{cam.camera}_{serial}_{utc:%Y-%m-%d-%H-%M-%S}-UTC.cal"
+    path = Path(out_dir) / f"{pre}{cam.van}_{cam.camera}_{serial}_{utc:%Y-%m-%d-%H-%M-%S}-UTC{suffix}.cal"
     path.write_text(cal_text(cam, serial, values, w, h), encoding="utf-8")
     return path

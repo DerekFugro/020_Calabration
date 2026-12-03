@@ -77,8 +77,48 @@ def test_not_passed_camera_gets_the_prefix(tmp_path):
     assert p.name.startswith("NOT_PASSED_ARAN71_ROW_106304_")
 
 
+def test_new_lever_arms_file_name(tmp_path):
+    p = ic.write_cal(_cam(), None, "106304", SimpleNamespace(width=1920, height=1080), tmp_path,
+                     now=datetime(2026, 12, 3, 18, 5, 9, tzinfo=timezone.utc), values=VALUES,
+                     suffix=ic.NEW_LEVER_SUFFIX)
+    assert p.name == "ARAN71_ROW_106304_2026-12-03-18-05-09-UTC_newLeverArms.cal"
+
+
+def _solved_cam(monkeypatch):
+    """A camera with two setups; the van turn and lever arm are faked so only the up rule is tested."""
+    monkeypatch.setattr(ic, "_R_nb", lambda van, site, when, old=False: np.eye(3))
+    monkeypatch.setattr(ic, "setup_lever", lambda sr, site, old=False: np.array([0.3, -1.8, 2.2]))
+    R_bc = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0.0]])
+    srs = [SimpleNamespace(passed=True, counts_for_direction=True, counts_for_height=True,
+                           solve=SimpleNamespace(R_bc=R_bc),
+                           setup=SimpleNamespace(name=f"S{i}", when=datetime(2026, 11, 29, 10, i),
+                                                 van=SimpleNamespace(source="pos")))
+           for i in range(2)]
+    return SimpleNamespace(R_bc=R_bc, setups=srs, up_ground_m=2.9)
+
+
+def test_normal_cal_uses_the_old_tools_up_and_new_lever_arms_uses_ours(monkeypatch):
+    cam = _solved_cam(monkeypatch)
+    site = SimpleNamespace(name="Richmond", old_tool_up_offset_m=-0.456, geoid_n_m=-32.89)
+    normal = ic.cal_values(cam, site)
+    new = ic.cal_values(cam, site, old_up=False)
+    assert normal["up"] == pytest.approx(2.2 - 0.456) and new["up"] == pytest.approx(2.2)
+    assert (normal["right"], normal["forward"]) == (new["right"], new["forward"]) == pytest.approx((0.3, -1.8))
+    assert normal["heading"] == new["heading"]                      # same (old tool's) heading in both
+    assert any("old GCP tool's way" in w for w in normal["warnings"])
+    assert any("_newLeverArms" in w for w in new["warnings"])
+
+
+def test_site_without_old_offset_warns_and_keeps_our_up(monkeypatch):
+    cam = _solved_cam(monkeypatch)
+    site = SimpleNamespace(name="Elsewhere", old_tool_up_offset_m=None, geoid_n_m=-30.0)
+    v = ic.cal_values(cam, site)
+    assert v["up"] == pytest.approx(2.2)
+    assert any("not known" in w and "Elsewhere" in w for w in v["warnings"])
+
+
 def test_old_tool_style_inputs_for_richmond():
-    """The two old-tool habits the OldToolStyle copy keeps (ARAN71 check, 2026-12-03)."""
+    """The two old-tool habits the normal .cal keeps (ARAN71 check, 2026-12-03)."""
     from src.extrinsic.control import load_site
     assert ic.utm_true_north_deg(37.6053, -77.4917) == pytest.approx(1.521, abs=0.001)
     assert load_site("Richmond").old_tool_up_offset_m == pytest.approx(-0.456)

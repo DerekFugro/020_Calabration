@@ -107,10 +107,11 @@ ARAN65 +14 s). Lens = the PG interior RWC beside the photos.
 * **SBET HEADING is true heading** [data]: on ARAN57's road drive (to 21 m/s) the true-north
   bearing from lat/lon minus HEADING was +0.06 deg median over 4,913 straight samples; the UTM
   grid angle there is 1.47 deg. So the old tool's 1.5 deg heading error is confirmed.
-* **Up:** OldToolStyle within 2 cm of the old `.cal` on all 9 cameras: the 0.456 m control-height
-  error holds on every van. The main `.cal` up is 0.41-0.47 m higher, as on ARAN71.
+* **Up:** the old-tool-way numbers (now the normal `.cal`) within 2 cm of the old `.cal` on all 9
+  cameras: the 0.456 m control-height error holds on every van. This app's own up (now the
+  `_newLeverArms.cal`) is 0.41-0.47 m higher, as on ARAN71.
 * **Same inputs, two solvers:** the old solver (AngleProbe, same photos, the old EOP picks, the same
-  POS moments, lens kept) against this app's OldToolStyle numbers, 9 cameras: heading median 0.03
+  POS moments, lens kept) against this app's old-tool-way numbers, 9 cameras: heading median 0.03
   deg (largest 0.32, ARAN57 ForwardRight), pitch median 0.03 (largest 0.11), roll ≤ 0.04, up ≤ 1.4 cm.
   Right / forward 0.07-0.41 m apart (VBS-class, D1 warning; sign follows the camera's side — not
   explained yet).
@@ -119,6 +120,23 @@ ARAN65 +14 s). Lens = the PG interior RWC beside the photos.
   used other van poses for the photos — the photo times came from the van database's distance
   stamps, made with the DMI simulator on [inference]. The old `.cal` angles are only as good as that
   time lookup; this app ties photos to the POS by folder and position instead.
+
+## How iVision uses the `.cal` — and the files written (Derek, 2026-12-03)
+
+iVision puts the van at UTM easting / northing with the POS heading as it is, does no datum or geoid
+work, and reads the lens distortion as [K1, K2, P1, P2, K3] [from Derek's paste of iVision's
+calibration usage]. So the old tool's "POS heading = grid heading" habit matches what iVision does,
+and its 1.5 deg heading "error" cancels out inside iVision [inference]. The old files were tested
+with iVision, so:
+
+| File | Heading | Up lever arm |
+|---|---|---|
+| `<van>_<camera>_<serial>_<UTC>-UTC.cal` (push this) | old tool's way (POS heading on the UTM grid) | old tool's way (`old_tool_up_offset_m`, -0.456 m at Richmond) |
+| `<same name>_newLeverArms.cal` | old tool's way | this app's: the real camera height above the POS point |
+| YAML `ivision_cal_true_north_record` only | true north | this app's |
+
+ARAN71 ROW (a fresh copy, 2026-12-03): the two files agree in every number but up (2.596 vs
+3.052 m, exactly 0.456 apart).
 
 ## Lever arm reference point (open — Phase 2)
 

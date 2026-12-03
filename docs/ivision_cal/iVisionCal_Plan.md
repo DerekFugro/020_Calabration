@@ -12,6 +12,15 @@ Phase 1 and 2 results: `convention.md`. Phase 3 (exporter + tests) done 2026-12-
 Geoid checked with NGS (-32.890 m, matches site.yaml): the old tool's up lever arms were
 about 0.45 m too small (its control heights), ours stand.
 
+**D7 (Derek, 2026-12-03) replaces D6 for the files written:** the old tool's `.cal` files were
+written and tested with iVision, so the normal `.cal` is made the old tool's way (POS heading
+used as UTM grid heading, up with `old_tool_up_offset_m`). A second file
+`<same name>_newLeverArms.cal` has the same heading with this app's up lever arm. No true-north
+`.cal`: iVision puts the van on UTM E/N with the POS heading as it is and does no datum or geoid
+work (Derek, from iVision's calibration usage), so the old heading convention fits it
+[inference]. The true-north numbers are kept in the YAML (`ivision_cal_true_north_record`).
+A site with no `old_tool_up_offset_m` gets this app's up in both files, with a warning.
+
 Tags: [code] = read from the source · [data] = seen in a real file · [inference] = my reading.
 
 ---

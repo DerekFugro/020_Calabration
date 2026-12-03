@@ -517,13 +517,14 @@ class ExtrinsicScreen(QWidget):
             msg += f"\n\nThe earlier result ({', '.join(p.name for p in moved)}) moved to Superseded."
         if not res.passed:
             msg += "\n\nNot passed: files are named NOT_PASSED_."
-        cals = sorted(Path(out).glob("*.cal"))
+        from src.extrinsic.ivision_cal import NEW_LEVER_SUFFIX, cal_values
+        cals = sorted(p for p in Path(out).glob("*.cal") if not p.stem.endswith(NEW_LEVER_SUFFIX))
         if cals:
-            msg += (f"\n\niVision .cal (for RCC): {cals[0].name}\n"
-                    "Old-tool-style copy in OldToolStyle\\ (push only if iVision expects the old tool's numbers).")
-            from src.extrinsic.ivision_cal import cal_values
+            msg += (f"\n\niVision .cal (for RCC, the old tool's way): {cals[0].name}\n"
+                    f"With this app's up lever arm, for the iVision test: {cals[0].stem}{NEW_LEVER_SUFFIX}.cal")
             try:
-                msg += "".join(f"\n  ! {w}" for w in cal_values(res, self.site)["warnings"])
+                ws = cal_values(res, self.site)["warnings"] + cal_values(res, self.site, old_up=False)["warnings"]
+                msg += "".join(f"\n  ! {w}" for w in dict.fromkeys(ws))
             except ValueError:
                 pass
         else:

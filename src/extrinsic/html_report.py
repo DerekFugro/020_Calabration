@@ -107,9 +107,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){big.style.display='
 
 
 def _cal_card(data: dict) -> str:
-    """The iVision .cal numbers (main file and the OldToolStyle copy) and their warnings."""
+    """The iVision .cal numbers (the normal file and the _newLeverArms file) and their warnings."""
     e = html.escape
-    main, old = data.get("ivision_cal") or {}, data.get("ivision_cal_old_tool_style") or {}
+    main, old = data.get("ivision_cal") or {}, data.get("ivision_cal_new_lever_arms") or {}
     if "heading" not in main:
         why = main.get("not_written", "no camera place")
         return f'<div class="card"><h2>iVision .cal</h2><p>Not written: {e(why)}</p></div>'
@@ -121,8 +121,8 @@ def _cal_card(data: dict) -> str:
     warns = list(dict.fromkeys((main.get("warnings") or []) + (old.get("warnings") or [])))
     w_html = "".join(f'<div class="chk warn"><div class="ic">!</div><div><span>{e(w)}</span></div></div>'
                      for w in warns)
-    return (f'<div class="card"><h2>iVision .cal (for RCC)</h2><table><tr><th></th><th>Main file (correct)</th>'
-            f'<th>OldToolStyle copy</th></tr>{rows}</table>{w_html}</div>')
+    return (f'<div class="card"><h2>iVision .cal (for RCC)</h2><table><tr><th></th><th>.cal (old tool\'s way)</th>'
+            f'<th>_newLeverArms.cal</th></tr>{rows}</table>{w_html}</div>')
 
 
 def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, overlays: dict | None = None) -> None:

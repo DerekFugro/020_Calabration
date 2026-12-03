@@ -6,7 +6,7 @@ For each van folder (Images\\Static\\<camera>\\<setup>\\, Posdata\\export_*.txt,
 copies the camera folders (never runs on the original), solves each camera with this app (lens =
 the PG interior RWC beside the photos, as the old tool used), puts every setup in the van with the
 post-processed POS (the van parked at that setup: found by position near the ARAN csv position and
-by time near the folder time), and writes the .cal numbers both ways (main and OldToolStyle) next to
+by time near the folder time), and writes the .cal numbers both ways (normal and _newLeverArms) next to
 the old tool's .cal.  The old tool re-tuned the lens in its solve; that alone moved ARAN71 ROW by
 up to 0.03 deg and 13 mm (docs/ivision_cal/convention.md).
 """
@@ -186,19 +186,19 @@ def main() -> int:
             if not Rs:
                 say("  nothing to compare"); continue
             res.R_bc = rot_mean(Rs)
-            main_v = ivision_cal.cal_values(res, site)
-            old_v = ivision_cal.cal_values(res, site, old=True)
+            old_v = ivision_cal.cal_values(res, site)                  # the normal .cal (old tool's way)
+            main_v = ivision_cal.cal_values(res, site, old_up=False)   # _newLeverArms
             old_ref = [ref[k] for k in jkeys]
             say("                     " + "  ".join(f"{k:>8s}" for k in keys))
             say("old tool .cal        " + "  ".join(f"{x:8.3f}" for x in old_ref))
-            for tag, v in (("new main .cal       ", main_v), ("new OldToolStyle    ", old_v)):
+            for tag, v in (("new normal .cal     ", old_v), ("new _newLeverArms   ", main_v)):
                 vals = [v[k] for k in keys]
                 say(tag + " " + "  ".join(f"{x:8.3f}" for x in vals)
                     + "   diff " + " ".join(f"{x - y:+.3f}" for x, y in zip(vals, old_ref)))
             table.append(dict(van=van, camera=cam, setups=len(Rs), old=old_ref,
                               main=[main_v[k] for k in keys], oldstyle=[old_v[k] for k in keys]))
     if table:
-        say("\n##### Summary: OldToolStyle minus old tool .cal (should be near 0), main minus old tool")
+        say("\n##### Summary: normal .cal minus old tool .cal (should be near 0), _newLeverArms minus old tool")
         say(f"{'van camera':22s} n   " + " ".join(f"{k[:5]:>6s}" for k in keys) + "  |  " + " ".join(f"{k[:5]:>6s}" for k in keys))
         for t in table:
             d1 = np.array(t["oldstyle"]) - np.array(t["old"])

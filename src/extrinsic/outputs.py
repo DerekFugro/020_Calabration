@@ -7,8 +7,8 @@ Per camera, into <camera folder>/Extrinsic_<date>/ :
   <stem>_setups.csv          one row per setup
   <stem>_extrinsic.json
   PGExteriorCalibration_<serial>_<date>.RWC   old exe format (angles UNVERIFIED, see RWC_NOTE)
-  <van>_<camera>_<serial>_<UTC time>-UTC.cal   iVision (RCC pushes it), see ivision_cal.py
-  OldToolStyle/<same name>.cal   the old GCP tool's numbers (its heading and height errors kept)
+  <van>_<camera>_<serial>_<UTC time>-UTC.cal   iVision (RCC pushes it), the old GCP tool's way
+  <same name>_newLeverArms.cal   the same with this app's up lever arm (for the iVision test)
   <stem>_extrinsic.pdf       report
   <stem>_CHECK.html          one page for the office: PASS/FAIL, checks, photos (open before loading)
 A camera that did not pass still gets its files, all named NOT_PASSED_…
@@ -320,11 +320,13 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
             overlays[sr.setup.name] = img
     data = summary(cam, serial, intrinsic_source)
     from src.extrinsic import ivision_cal
-    cal_vals = cal_old = None
+    cal_vals = cal_new = None
     try:
-        cal_vals = ivision_cal.cal_values(cam, site)
-        cal_old = ivision_cal.cal_values(cam, site, old=True)
-        for key, v in (("ivision_cal", cal_vals), ("ivision_cal_old_tool_style", cal_old)):
+        cal_vals = ivision_cal.cal_values(cam, site)                        # the normal .cal (old tool's way)
+        cal_new = ivision_cal.cal_values(cam, site, old_up=False)           # _newLeverArms
+        true_n = ivision_cal.cal_values(cam, site, grid_heading=False, old_up=False)   # record only
+        for key, v in (("ivision_cal", cal_vals), ("ivision_cal_new_lever_arms", cal_new),
+                       ("ivision_cal_true_north_record", true_n)):
             data[key] = {k: (x.isoformat() if isinstance(x, datetime) else x) for k, x in v.items()}
     except ValueError as exc:
         data["ivision_cal"] = {"not_written": str(exc)}
@@ -349,8 +351,8 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
     if cal_vals is not None:
         now = datetime.now().astimezone()                # same time in both names
         ivision_cal.write_cal(cam, site, serial, intrinsic, out, now=now, values=cal_vals)
-        (out / "OldToolStyle").mkdir(exist_ok=True)
-        ivision_cal.write_cal(cam, site, serial, intrinsic, out / "OldToolStyle", now=now, values=cal_old)
+        ivision_cal.write_cal(cam, site, serial, intrinsic, out, now=now, values=cal_new,
+                              suffix=ivision_cal.NEW_LEVER_SUFFIX)
     try:
         from src.extrinsic.html_report import write_html
         write_html(cam, site, data, out / f"{stem}_CHECK.html", serial, intrinsic, overlays)

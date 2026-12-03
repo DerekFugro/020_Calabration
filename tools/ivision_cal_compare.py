@@ -175,8 +175,10 @@ def main() -> int:
                 else:
                     sr.setup.van = sp
             res.R_bc = rot_mean(per["sbet"])
-            for tag, flag in (("exporter, main .cal ", False), ("exporter, OldToolStyle", True)):
-                v = ivision_cal.cal_values(res, site, old=flag)
+            for tag, kw in (("exporter, normal .cal ", {}),
+                            ("exporter, _newLeverArms", dict(old_up=False)),
+                            ("true-north record     ", dict(grid_heading=False, old_up=False))):
+                v = ivision_cal.cal_values(res, site, **kw)
                 say(f"{tag}:     h {v['heading']:8.3f} p {v['pitch']:7.3f} r {v['roll']:7.3f}"
                     f"  R {v['right']:7.3f} F {v['forward']:7.3f} U {v['up']:6.3f}"
                     f"   diff h {v['heading'] - old['hpr'][0]:+.3f} p {v['pitch'] - old['hpr'][1]:+.3f}"
