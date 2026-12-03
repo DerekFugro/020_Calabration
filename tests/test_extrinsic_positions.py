@@ -3,6 +3,8 @@
 import json
 from datetime import datetime
 
+import pytest
+
 from src.extrinsic import oldschool
 from src.extrinsic.lens_check import setup_datetime
 
@@ -65,6 +67,23 @@ def test_aran_csv_still_read_as_before(tmp_path):
                  "0.5,0.2,90.0,37.6,-77.5,94.8,12\n0.5,0.2,90.0,37.6,-77.5,94.8,12\n", encoding="utf-8")
     v = oldschool.read_van_pose(str(p))
     assert v.source == "aran" and v.elevation_unit == "ft" and v.gps_status == "12" and v.heading == 90.0
+
+
+def test_aran_csv_roll_pitch_are_percent_slope(tmp_path):
+    """ARAN Roll/Pitch are 100*tan(angle); the POS logger's are degrees (ARAN71 check, 2026-12-03)."""
+    import math
+    p = tmp_path / "ReviewData_1.csv"
+    p.write_text("Roll,Pitch,Heading,Latitude,Longitude,Elevation,GPS Status\n"
+                 "0.806,-1.833,193.9,37.6,-77.5,92.7,12\n", encoding="utf-8")
+    v = oldschool.read_van_pose(str(p))
+    assert v.roll == pytest.approx(math.degrees(math.atan(0.00806)), abs=1e-9)    # 0.462 deg
+    assert v.pitch == pytest.approx(math.degrees(math.atan(-0.01833)), abs=1e-9)  # -1.050 deg
+    assert v.heading == pytest.approx(193.9)
+    q = tmp_path / "pos.csv"
+    q.write_text("roll_deg,pitch_deg,heading_deg,lat_deg,lon_deg,height_m,align_status\n"
+                 "0.806,-1.833,193.9,37.6,-77.5,28.4,1\n", encoding="utf-8")
+    w = oldschool.read_van_pose(str(q))
+    assert w.source == "pos" and w.roll == pytest.approx(0.806) and w.pitch == pytest.approx(-1.833)
 
 
 def test_left_out_position_is_not_solved(tmp_path):

@@ -106,6 +106,25 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){big.style.display='
 """
 
 
+def _cal_card(data: dict) -> str:
+    """The iVision .cal numbers (main file and the OldToolStyle copy) and their warnings."""
+    e = html.escape
+    main, old = data.get("ivision_cal") or {}, data.get("ivision_cal_old_tool_style") or {}
+    if "heading" not in main:
+        why = main.get("not_written", "no camera place")
+        return f'<div class="card"><h2>iVision .cal</h2><p>Not written: {e(why)}</p></div>'
+    keys = (("heading", "Heading", "deg"), ("pitch", "Pitch", "deg"), ("roll", "Roll", "deg"),
+            ("right", "Right lever arm", "m"), ("forward", "Forward lever arm", "m"), ("up", "Up lever arm", "m"))
+    rows = "".join(f"<tr><th>{e(n)}</th><td>{main[k]:.3f} {u}</td>"
+                   f"<td>{old[k]:.3f} {u}</td></tr>" if k in old else
+                   f"<tr><th>{e(n)}</th><td>{main[k]:.3f} {u}</td><td>-</td></tr>" for k, n, u in keys)
+    warns = list(dict.fromkeys((main.get("warnings") or []) + (old.get("warnings") or [])))
+    w_html = "".join(f'<div class="chk warn"><div class="ic">!</div><div><span>{e(w)}</span></div></div>'
+                     for w in warns)
+    return (f'<div class="card"><h2>iVision .cal (for RCC)</h2><table><tr><th></th><th>Main file (correct)</th>'
+            f'<th>OldToolStyle copy</th></tr>{rows}</table>{w_html}</div>')
+
+
 def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, overlays: dict | None = None) -> None:
     e = html.escape
     cks = checks(cam, site, serial, intrinsic)
@@ -121,6 +140,7 @@ def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, o
             ("Height agrees within", f'{la["up_spread"] * 1000:.0f} mm'),
             ("Forward / right of GPS (rough)", f'{la["forward"]} / {la["right"]} m')]
     num_html = "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in nums)
+    cal_html = _cal_card(data)
 
     rows, cards = [], []
     overlays = overlays or {}
@@ -149,6 +169,7 @@ def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, o
 <p class="head">{e(cam.headline)} {'Safe to load.' if passed else 'Do not load. Fix the items with a red cross first.'}</p>
 <div class="card"><h2>Checks</h2>{ck_html}</div>
 <div class="card"><h2>Result</h2><table>{num_html}</table></div>
+{cal_html}
 <div class="card"><h2>Setups</h2><table><tr><th>Setup</th><th></th><th>Targets</th><th>Miss mm</th><th>Tennis balls (&#10003; = used for height)</th><th>Why dropped</th></tr>{''.join(rows)}</table></div>
 <div class="card"><h2>Photos</h2><p style="margin:0 0 10px;color:var(--muted);font-size:13px">Green = target found and used (number, miss in mm). Red = found but left out. Orange = should be there but not found. Click a photo to enlarge; click again to zoom.</p><div class="grid">{''.join(cards) or 'No photos.'}</div></div>
 <div class="foot">Made by SurveyorCalibration. Folder: {e(str(cam.folder))}</div>

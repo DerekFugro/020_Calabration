@@ -109,6 +109,13 @@ def read_van_pose(path: str) -> VanPose | None:
     if not vals:
         return None
     a = np.array(vals)
+    if not pos:
+        # ARAN ReviewData Roll and Pitch are percent slope (100 * tan(angle)), not degrees.
+        # ARAN71 2023-03-12, 6 positions: atan(x/100) matches the post-processed POS within
+        # 0.03 deg; read as degrees they were up to 1.8x too big.  The POS logger writes degrees.
+        a[:, :2] = np.degrees(np.arctan(a[:, :2] / 100.0))
+        # The ARAN Heading read 0.75-0.9 deg above the post-processed POS heading on the same
+        # positions (not a units issue; cause not known yet).  Used as it is.
     hd = a[:, 2]
     hd_c = np.degrees(np.angle(np.mean(np.exp(1j * np.radians(hd)))))      # circular mean
     hd_dev = (hd - hd_c + 180) % 360 - 180

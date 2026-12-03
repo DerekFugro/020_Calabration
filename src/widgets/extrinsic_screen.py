@@ -517,6 +517,17 @@ class ExtrinsicScreen(QWidget):
             msg += f"\n\nThe earlier result ({', '.join(p.name for p in moved)}) moved to Superseded."
         if not res.passed:
             msg += "\n\nNot passed: files are named NOT_PASSED_."
+        cals = sorted(Path(out).glob("*.cal"))
+        if cals:
+            msg += (f"\n\niVision .cal (for RCC): {cals[0].name}\n"
+                    "Old-tool-style copy in OldToolStyle\\ (push only if iVision expects the old tool's numbers).")
+            from src.extrinsic.ivision_cal import cal_values
+            try:
+                msg += "".join(f"\n  ! {w}" for w in cal_values(res, self.site)["warnings"])
+            except ValueError:
+                pass
+        else:
+            msg += "\n\nNo iVision .cal written (no setup with a van position)."
         QMessageBox.information(self, "Saved", msg)
         self.status.emit(f"Saved: {out}")
         self._buttons()

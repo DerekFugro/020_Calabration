@@ -7,6 +7,8 @@ Per camera, into <camera folder>/Extrinsic_<date>/ :
   <stem>_setups.csv          one row per setup
   <stem>_extrinsic.json
   PGExteriorCalibration_<serial>_<date>.RWC   old exe format (angles UNVERIFIED, see RWC_NOTE)
+  <van>_<camera>_<serial>_<UTC time>-UTC.cal   iVision (RCC pushes it), see ivision_cal.py
+  OldToolStyle/<same name>.cal   the old GCP tool's numbers (its heading and height errors kept)
   <stem>_extrinsic.pdf       report
   <stem>_CHECK.html          one page for the office: PASS/FAIL, checks, photos (open before loading)
 A camera that did not pass still gets its files, all named NOT_PASSED_…
@@ -317,6 +319,15 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
             cv2.imwrite(str(d / f"{pre}{pid}_targets.png"), img)
             overlays[sr.setup.name] = img
     data = summary(cam, serial, intrinsic_source)
+    from src.extrinsic import ivision_cal
+    cal_vals = cal_old = None
+    try:
+        cal_vals = ivision_cal.cal_values(cam, site)
+        cal_old = ivision_cal.cal_values(cam, site, old=True)
+        for key, v in (("ivision_cal", cal_vals), ("ivision_cal_old_tool_style", cal_old)):
+            data[key] = {k: (x.isoformat() if isinstance(x, datetime) else x) for k, x in v.items()}
+    except ValueError as exc:
+        data["ivision_cal"] = {"not_written": str(exc)}
     try:
         from src.extrinsic.target_files import write_target_files
         write_target_files(cam, site, out_dir=out, run_id=getattr(cam, "run_id", ""))
@@ -335,6 +346,11 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
             w.writerow([s["name"], s["passed"], s["targets"], s["miss_rms_mm"], s["range_m"], *pt, *lv,
                         s["up_above_pavement_m"], " | ".join(s["problems"])])
     write_rwc(cam, serial, out / f"{pre}PGExteriorCalibration_{serial}_{dt:%Y%b%d_%H_%M}.RWC", camera_view)
+    if cal_vals is not None:
+        now = datetime.now().astimezone()                # same time in both names
+        ivision_cal.write_cal(cam, site, serial, intrinsic, out, now=now, values=cal_vals)
+        (out / "OldToolStyle").mkdir(exist_ok=True)
+        ivision_cal.write_cal(cam, site, serial, intrinsic, out / "OldToolStyle", now=now, values=cal_old)
     try:
         from src.extrinsic.html_report import write_html
         write_html(cam, site, data, out / f"{stem}_CHECK.html", serial, intrinsic, overlays)

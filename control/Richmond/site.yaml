@@ -6,3 +6,6 @@ units: us_survey_ft
 vertical_datum: NAVD88
 geoid_separation_m: -32.89    # GEOID18 at the site (NGS), ellipsoid h = H + N
 ground_max_z_ft: 207.0        # points at or below this are on the pavement (tennis balls)
+# Old GCP tool's control (VA_site_UTM_ellip_adj.gcp) is 0.456 m too low in ellipsoid height
+# (target 50; docs/ivision_cal/convention.md).  Used ONLY for the OldToolStyle .cal copy.
+old_tool_up_offset_m: -0.456
