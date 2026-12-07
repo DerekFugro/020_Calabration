@@ -401,6 +401,14 @@ Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the a
   between positions: Capture waits for their Save image (no time limit).
 - [ ] Camera position (Load Extrinsic) solves that folder at a surveyed site; report looked at.
 
+**POS recording for POSPac MMS (2026-12-07):** the full recording
+(`SurveyorPOS_<date time>\LV_1_*.000`) is the PCS logging port's bytes as they come, split
+like USB logging, so MMS should read it like a USB log; not yet tried in MMS. It holds only the
+groups ticked in POSView (Logging > Ethernet Logging). The truck USB logs (ARAN69 sample) have
+1, 2, 3, 4, 5, 9, 10, 11, 99, 10001, 10006, 10009 + 25 setup messages; ARAN59's Ethernet
+logging (2026-11-15) lacked **5** (event, rare) and **10009** (second antenna raw GNSS) — Derek
+to tick them. Check a recording with `tools/pos_groups.py <SurveyorPOS folder>`.
+
 **Found 2026-11-15:** ARAN59's PC clock was **59 minutes fast** and not synced ("Local CMOS
 Clock"); photo times come from the PC, POS times from GNSS. Old School ties photos to POS
 data by folder, so it was not affected; the data check measures the offset. Derek set the

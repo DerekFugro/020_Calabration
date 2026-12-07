@@ -105,6 +105,10 @@ context], [inference]. Never claim something is tested or done unless it was.
   open it), not only the scratchpad.
 - **Whole Old School process without a van:** `tools/oldschool_dryrun.py`. On the van (real
   cameras + POS, van parked): `tools/oldschool_fulltest.py` (~2 min per position; run in the background).
+- **POS recording groups:** Capture's `SurveyorPOS_*\LV_1_*.000` holds only what POSView's
+  Ethernet Logging sends. To be usable in POSPac MMS it should match the truck USB logs: 1, 2,
+  3, 4, 5, 9, 10, 11, 99, 10001, 10006, 10009 (ARAN59 lacked 5 and 10009 on 2026-11-15).
+  Check with `tools/pos_groups.py`. Not yet tried in MMS.
 - **POS stuck orange "Fine alignment" on a parked van (ARAN59, 2026-11-29):** restarting the PCS
   fixed it (Derek). Capture can't Save until the POS is green.
 - **Old School counts (Derek, 2026-11-29):** 5 to 7 positions per camera, ROW first, one camera at

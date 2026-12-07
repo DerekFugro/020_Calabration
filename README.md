@@ -228,6 +228,8 @@ tools  capture_bench.py         Phase 1 bench script
        oldschool_fake_site.py   draws the targets a camera at a known place would see
        oldschool_pos_check.py   are all the photos and POS data there? (run with the POS
                                 app's Python: E:\DP\POSProcessor\.venv\Scripts\python.exe)
+       pos_groups.py            which POS groups a recording holds, vs the truck USB logs
+                                (POSPac MMS needs them; set in POSView Ethernet Logging)
 ```
 
 ## Notes
