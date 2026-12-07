@@ -343,11 +343,10 @@ def test_direction_from_strong_setups():
     assert any("Camera direction from all setups" in w for w in res2.warnings)
 
 
-def test_extrinsic_pdf_is_written(tmp_path):
-    """2026-11-11: Save wrote pdf_error.txt ('old_click_checks') instead of the PDF."""
-    import numpy as np
-    from types import SimpleNamespace
-    from src.extrinsic.report import write_pdf
+def test_report_page_has_what_the_pdf_had(tmp_path):
+    """Cleanup D1 (2026-12-07): the HTML page is the only report, so its folded card keeps the old
+    PDF's per-setup numbers, problems (also old_click_checks, 2026-11-11) and notes."""
+    from src.extrinsic.html_report import _details_card
     data = {"created": "2026-11-11T08:48:22", "serial": "88888888", "old_school_folder": str(tmp_path),
             "intrinsic": "test lens", "camera": "ROW",
             "grade": {"passed": True, "headline": "PASS: good", "reasons": [], "warnings": ["a warning"]},
@@ -357,12 +356,16 @@ def test_extrinsic_pdf_is_written(tmp_path):
             "rwc_angles_unverified_deg": {"heading_offset": 0.5, "pitch_offset": -10.0, "roll_offset": 0.1},
             "setups": [{"name": "20250619.151616", "passed": True, "seed": "default", "targets": 22,
                         "miss_rms_mm": 8.0, "range_m": 12.0, "pointing_deg": [0.5, -10.0, 0.1],
-                        "lever_forward_right_m": [1.2, 0.0], "up_above_pavement_m": 2.5, "problems": ["one problem"]}],
+                        "lever_forward_right_m": [1.2, 0.0], "up_above_pavement_m": 2.5, "problems": ["one problem"],
+                        "old_click_checks": ["old click note"]},
+                       {"name": "20250619.152000", "passed": False, "seed": "", "targets": 0, "miss_rms_mm": None,
+                        "range_m": None, "pointing_deg": None, "lever_forward_right_m": None,
+                        "up_above_pavement_m": None, "problems": ["targets not found"]}],
             "notes": ["note one"]}
-    cam = SimpleNamespace(van="ARAN54", camera="ROW", setups=[], K=np.eye(3), D=np.zeros(5))
-    out = tmp_path / "ARAN54_ROW_88888888_extrinsic.pdf"
-    write_pdf(cam, data, out)
-    assert out.exists() and out.read_bytes()[:4] == b"%PDF"
+    page = _details_card(data)
+    for want in ("20250619.151616", "12.0", "-10.000", "1.200", "2.500", "default", "one problem",
+                 "old click note", "20250619.152000: targets not found", "note one", "test lens", str(tmp_path)):
+        assert want in page, want
 
 
 def test_eops_beside_photos_like_the_old_program(tmp_path, monkeypatch):

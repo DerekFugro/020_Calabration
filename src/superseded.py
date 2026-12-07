@@ -5,8 +5,9 @@ beside them, not deleted: the folder stays clean (one current result), and an ea
 result can still be found if the new one turns out worse or the office already used it.
 The move happens only after the new result is written, so a camera always has a result.
 
-  Load Intrinsic   photo folder:   CAL_*.yaml / .pdf (NOT_PASSED_ too), Calibration_<date>\\
-  Load Extrinsic   camera folder:  Extrinsic_<date>\\
+  Load Intrinsic   photo folder:   <van>_<camera>_<serial>_Lens_<date>\\ (before: CAL_*.yaml / .pdf,
+                                   NOT_PASSED_ too, and Calibration_<date>\\)
+  Load Extrinsic   camera folder:  <van>_<camera>_<serial>_Extrinsic_<date>\\ (Extrinsic_<date>\\ before)
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ from pathlib import Path
 FOLDER = "Superseded"
 _CAL = re.compile(r"^(?:NOT_PASSED_)?CAL_.+_\d{8}_\d{6}(?:_\d+)?\.(?:ya?ml|pdf)$", re.I)
 _CAL_DIR = re.compile(r"^Calibration_\d{8}_\d{6}$", re.I)
-_EXT_DIR = re.compile(r"^Extrinsic_\d{8}_\d{6}$", re.I)
 
 
 def _list(folder, keep) -> list[Path]:
@@ -29,13 +29,20 @@ def _list(folder, keep) -> list[Path]:
 
 
 def intrinsic_results(folder) -> list[Path]:
-    """Saved Load Intrinsic results in a photo folder."""
-    return _list(folder, lambda c: (c.is_file() and _CAL.match(c.name)) or (c.is_dir() and _CAL_DIR.match(c.name)))
+    """Saved Load Intrinsic results in a photo folder: <van>_<camera>_<serial>_Lens_<date> folders,
+    and from before the cleanup CAL_*.yaml / .pdf and Calibration_<date> folders."""
+    from src.result_names import LENS, is_result_folder
+    return _list(folder, lambda c: (c.is_file() and _CAL.match(c.name))
+                 or (c.is_dir() and (_CAL_DIR.match(c.name) or is_result_folder(c.name, LENS))))
 
 
 def extrinsic_results(folder) -> list[Path]:
-    """Saved Load Extrinsic results in a camera's Old School folder, oldest first."""
-    return _list(folder, lambda c: c.is_dir() and _EXT_DIR.match(c.name))
+    """Saved Load Extrinsic results in a camera's Old School folder, oldest first.
+    Both names: <van>_<camera>_<serial>_Extrinsic_<date> and the older Extrinsic_<date>."""
+    from datetime import datetime
+    from src.result_names import EXTRINSIC, folder_time, is_result_folder
+    found = _list(folder, lambda c: c.is_dir() and is_result_folder(c.name, EXTRINSIC))
+    return sorted(found, key=lambda p: (folder_time(p.name) or datetime.min, p.name))
 
 
 def move_to_superseded(paths, folder, sub: str = "") -> list[Path]:

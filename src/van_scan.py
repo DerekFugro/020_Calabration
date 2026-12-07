@@ -83,7 +83,20 @@ def _serial_for(folder: Path, camera: str) -> tuple[str, str]:
             if m and camera_from_name(m.group("cam")) == camera:
                 return m.group("serial"), str(d / n)
     try:
-        for n in sorted(os.listdir(folder), reverse=True):
+        from src.result_names import LENS, folder_time, is_result_folder
+        names = os.listdir(folder)
+        # our own lens results: <van>_<camera>_<serial>_Lens_<date>\Details\result.yaml (newest first)
+        lens = sorted((n for n in names if is_result_folder(n, LENS) and not n.lower().startswith("calibration_")),
+                      key=lambda n: folder_time(n) or 0, reverse=True)
+        for n in lens:
+            import yaml
+            try:
+                d = yaml.safe_load((folder / n / "Details" / "result.yaml").read_text(encoding="utf-8")) or {}
+            except (OSError, ValueError, yaml.YAMLError):
+                continue
+            if d.get("serial_number"):
+                return str(d["serial_number"]), ""
+        for n in sorted(names, reverse=True):            # before the output cleanup
             m = _CAL_RE.match(n)
             if m:
                 return m.group("serial"), ""

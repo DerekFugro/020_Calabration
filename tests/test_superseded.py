@@ -29,3 +29,14 @@ def test_extrinsic_results_and_name_clash(tmp_path):
     assert moved[0].name == "Extrinsic_20260401_100000_2" and extrinsic_results(tmp_path) == []
     assert (tmp_path / "20260404.102502").exists()
     assert move_to_superseded([], tmp_path) == []
+
+
+def test_extrinsic_results_old_and_new_names_by_time(tmp_path):
+    """Cleanup D4: old Extrinsic_<date> folders still count, in time order with the new names."""
+    names = ["ARAN71_ROW_1_Extrinsic_2026-12-07_090000", "Extrinsic_20261203_154737",
+             "NOT_PASSED_ARAN71_ROW_1_Extrinsic_2026-12-05_120000", "ARAN71_ROW_1_Lens_2026-12-08_090000"]
+    for n in names:
+        (tmp_path / n).mkdir()
+    assert [p.name for p in extrinsic_results(tmp_path)] == [
+        "Extrinsic_20261203_154737", "NOT_PASSED_ARAN71_ROW_1_Extrinsic_2026-12-05_120000",
+        "ARAN71_ROW_1_Extrinsic_2026-12-07_090000"]

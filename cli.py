@@ -9,8 +9,9 @@ Examples (from the app folder):
     python cli.py --grade-all "F:\Camera Calibrations" --csv grades.csv --workers 8
 
 --board takes "auto" (default) or a board name / Cal_board folder name.
---save writes the CAL_ YAML + PDF next to the images, exactly like the GUI's
-Save.  Everything is written next to the images only.
+--save writes one result folder next to the images, exactly like the GUI's Save:
+<van>_<camera>_<serial>_Lens_<date>\ with the PDF report (and, for fleet cameras with a van, the
+fleet XML) on top, Details\result.yaml and Formats\.  Everything is written next to the images only.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--list-boards", action="store_true", help="list the board library and exit")
     ap.add_argument("--serial", default="", help="camera serial (needed with --save)")
     ap.add_argument("--role", default="", help="camera role, e.g. PAVE or ROW")
-    ap.add_argument("--save", action="store_true", help="write CAL_ YAML + PDF next to the images")
+    ap.add_argument("--save", action="store_true", help="write the lens result folder next to the images")
     ap.add_argument("--move-unused", action="store_true",
                     help="change the folder like the GUI does: convert .raw files to PNG and move "
                          "unreadable / no-board / wrong-size photos to a NotUsed subfolder")
@@ -101,10 +102,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {len(files)} files to {a.export}" + ("" if cal.grade.passed else "  (NOT_PASSED_ prefix)"))
 
     if a.save:
+        from datetime import datetime
+        from src import result_names as rn
         from src.output_writer import write_outputs
-        y, p = write_outputs(cal, board, a.serial, run.detections, run.filter_results, a.folder,
-                             role=a.role.upper())
-        print(f"Wrote {y}\nWrote {p}")
+        from src.van_scan import camera_from_name, van_from_path
+        dt = datetime.now()
+        cam = camera_from_name(a.role) or a.role
+        van = a.van.upper() or van_from_path(os.path.abspath(a.folder))
+        passed = bool(cal.grade.passed)
+        out = rn.new_folder(a.folder, rn.LENS, van, cam, a.serial, dt, passed)
+        (out / rn.DETAILS).mkdir()
+        y, p = write_outputs(cal, board, a.serial, run.detections, run.filter_results, a.folder, dt=dt,
+                             role=a.role.upper(), yaml_file=out / rn.DETAILS / "result.yaml",
+                             pdf_file=out / rn.report_name(van, cam, a.serial, passed, "pdf"))
+        print(f"Wrote {p}\nWrote {y}")
+        if van and camera_from_name(a.role) and camera_from_name(a.role) != "PAVE":
+            from src.export_formats import Intrinsics, export_all
+            files = export_all(Intrinsics.from_result(cal, van, cam, a.serial, board=board.name, date=dt,
+                                                      image_folder=os.path.abspath(a.folder)),
+                               out / rn.FORMATS, top_dir=out)
+            print(f"Wrote {len(files)} format files (fleet XML on top, the rest in {rn.FORMATS}\\)")
     return 0
 
 

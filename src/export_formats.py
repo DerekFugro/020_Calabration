@@ -251,11 +251,15 @@ FORMATS = {
 }
 
 
-def export_all(c: Intrinsics, out_dir: str | Path) -> list[Path]:
+def export_all(c: Intrinsics, out_dir: str | Path, top_dir: str | Path | None = None) -> list[Path]:
     """Write every format into out_dir; returns the paths written.
 
     A calibration that did not pass is still written (save locally), but every
     file name gets a NOT_PASSED_ prefix so it cannot be mistaken for a good one.
+
+    top_dir (the app's lens result folder, cleanup D3): the fleet XML goes there, keeping its
+    NOT_PASSED_ prefix because it gets sent around alone; the other formats go in out_dir
+    (the result's Formats\\) without the prefix, as the result folder's name carries it.
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -263,14 +267,20 @@ def export_all(c: Intrinsics, out_dir: str | Path) -> list[Path]:
     dt = c.date.strftime("%Y%b%d_%H_%M")
     written = []
     for name, (pattern, fn) in FORMATS.items():
-        p = out / (prefix + pattern.format(stem=c.stem, serial=c.serial, dt=dt))
+        fname = pattern.format(stem=c.stem, serial=c.serial, dt=dt)
+        if top_dir is None:
+            p = out / (prefix + fname)
+        elif name == "fleet XML":
+            p = Path(top_dir) / (prefix + fname)
+        else:
+            p = out / fname
         text = fn(c)
         if name == "PG RWC":
             p.write_bytes(text.encode("ascii"))
         else:
             p.write_text(text, encoding="utf-8", newline="\n")
         written.append(p)
-    readme = out / (prefix + f"{c.stem}_README.txt")
+    readme = out / ((prefix if top_dir is None else "") + f"{c.stem}_README.txt")
     lines = [f"{c.van} {c.camera} serial {c.serial}  —  {c.date:%Y-%m-%d %H:%M}",
              f"Grade: {c.grade_headline or 'not graded'}",
              f"RMS {c.rms_px:.3f} px, {c.images_used} photos, board {c.board}",
@@ -279,7 +289,8 @@ def export_all(c: Intrinsics, out_dir: str | Path) -> list[Path]:
              "" if c.repeat_10m_mm is None else
              f"Repeatability: about {c.repeat_10m_mm:.1f} mm at 10 m",
              "", "Files:"]
-    lines += [f"  {p.name}" for p in written]
+    lines += [f"  {p.name}" + ("  (in the result folder)" if top_dir is not None and p.parent != out else "")
+              for p in written]
     lines += ["", "Not yet verified in the receiving software:"]
     lines += [f"  {k}: {v}" for k, v in UNVERIFIED.items()]
     readme.write_text("\n".join(lines) + "\n", encoding="utf-8")

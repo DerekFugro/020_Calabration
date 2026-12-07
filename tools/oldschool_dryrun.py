@@ -185,7 +185,8 @@ def main() -> int:
         say(f"Lever arm forward / right m: put {[round(v, 3) for v in truth.lever_fr_m]}  solved "
             f"{np.round(res.lever_frd[:2], 3).tolist()};  height: put {truth.up_ground_m:.3f}  solved {res.up_ground_m:.3f}")
         say(f"Camera position grade: {'PASS' if res.passed else 'NOT PASSED'} {'; '.join(res.reasons)}")
-    saved = sorted((site_dir / a.camera).glob("Extrinsic_*"))
+    from src.superseded import extrinsic_results
+    saved = extrinsic_results(site_dir / a.camera)
     say(f"Saved results: {saved[-1] if saved else 'none'}")
     say(f"Everything is in: {run}")
     (run / "SUMMARY.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

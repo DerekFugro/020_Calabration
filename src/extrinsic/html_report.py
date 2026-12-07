@@ -1,4 +1,6 @@
-"""html_report.py — one HTML page per camera for the office to check before loading.
+"""html_report.py — the camera-position report: one HTML page per camera for the office to check
+before loading.  Since the output cleanup (D1) it is the only report; the old PDF's extra numbers
+are in its folded "All numbers per setup" card.
 
 Everything is in the one file (photos built in), so it can be emailed or opened from
 the share.  A big PASS / FAIL at the top, then plain-words checks with a tick or a
@@ -125,20 +127,63 @@ def _cal_card(data: dict) -> str:
             f'<th>_newLeverArms.cal</th></tr>{rows}</table>{w_html}</div>')
 
 
+def _v(x, fmt: str = "{}") -> str:
+    """A number for the page; '-' when missing."""
+    if x is None or (isinstance(x, float) and not np.isfinite(x)):
+        return "-"
+    return fmt.format(x)
+
+
+def _details_card(data: dict) -> str:
+    """Everything the PDF report had beyond the page (cleanup D1): all numbers per setup,
+    every problem, and the notes.  Folded, so the office sees the short page first."""
+    e = html.escape
+    head = ("Setup", "Used", "Targets", "Miss mm", "Range m", "Pan", "Tilt", "Roll", "Fwd m", "Right m", "Up m", "Seed")
+    rows = []
+    probs = []
+    for s in data.get("setups") or []:
+        pt3 = s.get("pointing_deg") or [None] * 3
+        lv2 = s.get("lever_forward_right_m") or [None] * 2
+        vals = [s.get("name"), "yes" if s.get("passed") else "NO", s.get("targets"), _v(s.get("miss_rms_mm")),
+                _v(s.get("range_m")), *(_v(v, "{:.3f}") for v in pt3), *(_v(v, "{:.3f}") for v in lv2),
+                _v(s.get("up_above_pavement_m"), "{:.3f}"), s.get("seed") or "-"]
+        rows.append("<tr>" + "".join(f"<td>{e(str(v))}</td>" for v in vals) + "</tr>")
+        probs += [f"{s.get('name')}: {t}" for t in (s.get("problems") or []) + (s.get("old_click_checks") or [])]
+    table = ("<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in head) + "</tr>" + "".join(rows) + "</table>")
+    p_html = "".join(f"<li>{e(p)}</li>" for p in probs) or "<li>None.</li>"
+    n_html = "".join(f"<p style='font-size:12px;color:var(--muted)'>{e(n)}</p>" for n in data.get("notes") or [])
+    meta = (f"Old School folder: {data.get('old_school_folder', '')}<br>Lens: {data.get('intrinsic', '')}<br>"
+            f"App {data.get('app_version', '')} &middot; run {data.get('run_id', '') or '-'} &middot; "
+            f"saved {str(data.get('created', '')).replace('T', ' ')}")
+    return (f'<div class="card"><details><summary><b>All numbers per setup, every problem, notes</b></summary>'
+            f'<div style="overflow-x:auto;margin-top:10px">{table}</div>'
+            f'<h2 style="margin-top:14px">Problems per setup</h2><ul>{p_html}</ul>'
+            f'<p style="font-size:13px">{meta}</p>{n_html}</details></div>')
+
+
 def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, overlays: dict | None = None) -> None:
     e = html.escape
     cks = checks(cam, site, serial, intrinsic)
+    # the grade's own warnings (the lens ones are already in the checks above)
+    for w in (data.get("grade") or {}).get("warnings") or []:
+        if not str(w).startswith("Lens:"):
+            cks.append((WARN, "Warning", str(w)))
     passed = cam.passed and not any(s == BAD for s, _, _ in cks)
     sym = {OK: "&#10003;", BAD: "&#10007;", WARN: "!"}
     ck_html = "".join(f'<div class="chk {s}"><div class="ic">{sym[s]}</div><div><b>{e(w)}</b>'
                       f'<span>{e(d)}</span></div></div>' for s, w, d in cks)
 
-    la = data["lever_arm_m"]; pt = data["pointing_deg"]
+    la = data["lever_arm_m"]; pt = data["pointing_deg"]; rw = data.get("rwc_angles_unverified_deg") or {}
+    spread = la.get("forward_right_spread") or [None, None]
     nums = [("Pan (right +)", f'{pt["pan_right"]:.2f} deg'), ("Tilt (up +)", f'{pt["tilt_up"]:.2f} deg'),
             ("Roll", f'{pt["roll_cw"]:.2f} deg'), ("Setups agree within", f'{pt["spread_between_setups_max"]:.2f} deg'),
             ("Height above pavement", f'{la["up_above_pavement"]:.3f} m'),
             ("Height agrees within", f'{la["up_spread"] * 1000:.0f} mm'),
-            ("Forward / right of GPS (rough)", f'{la["forward"]} / {la["right"]} m')]
+            ("Camera height (NAVD88)", f'{_v(la.get("camera_height_navd88_m"), "{:.3f}")} m'),
+            ("Forward / right of GPS (rough)", f'{la["forward"]} / {la["right"]} m'),
+            ("Forward / right agree within", f'{_v(spread[0])} / {_v(spread[1])} m'),
+            ("RWC heading / pitch / roll (unverified)",
+             f'{_v(rw.get("heading_offset"))} / {_v(rw.get("pitch_offset"))} / {_v(rw.get("roll_offset"))} deg')]
     num_html = "".join(f"<tr><th>{e(a)}</th><td>{e(b)}</td></tr>" for a, b in nums)
     cal_html = _cal_card(data)
 
@@ -172,6 +217,7 @@ def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, o
 {cal_html}
 <div class="card"><h2>Setups</h2><table><tr><th>Setup</th><th></th><th>Targets</th><th>Miss mm</th><th>Tennis balls (&#10003; = used for height)</th><th>Why dropped</th></tr>{''.join(rows)}</table></div>
 <div class="card"><h2>Photos</h2><p style="margin:0 0 10px;color:var(--muted);font-size:13px">Green = target found and used (number, miss in mm). Red = found but left out. Orange = should be there but not found. Click a photo to enlarge; click again to zoom.</p><div class="grid">{''.join(cards) or 'No photos.'}</div></div>
+{_details_card(data)}
 <div class="foot">Made by SurveyorCalibration. Folder: {e(str(cam.folder))}</div>
 </div><div id="big"><img alt=""></div><script>{JS}</script></body></html>"""
     path.write_text(page, encoding="utf-8")

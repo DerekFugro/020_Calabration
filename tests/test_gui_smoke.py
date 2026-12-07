@@ -136,6 +136,25 @@ def test_extrinsic_opens_saved_results(win, tmp_path):
     assert not e.report_btn.isEnabled() and e._loaded is None
 
 
+def test_extrinsic_saved_files_new_and_old_layout(tmp_path):
+    """Cleanup Phase 2: the app finds the YAML, report and overlays in both layouts."""
+    from src.extrinsic.outputs import saved_files, saved_setup_dir
+    new = tmp_path / "ARAN99_ROW_1_Extrinsic_2026-12-07_090000"
+    (new / "Details").mkdir(parents=True)
+    (new / "Setups" / "S1").mkdir(parents=True)
+    (new / "Details" / "result.yaml").write_text("camera: ROW\n")
+    (new / "ARAN99_ROW_1_REPORT.html").write_text("<html>")
+    assert saved_files(new) == (new / "Details" / "result.yaml", new / "ARAN99_ROW_1_REPORT.html")
+    assert saved_setup_dir(new, "S1") == new / "Setups" / "S1"
+    old = tmp_path / "Extrinsic_20260401_100000"
+    (old / "S1").mkdir(parents=True)
+    (old / "ARAN99_ROW_1_extrinsic.yaml").write_text("camera: ROW\n")
+    (old / "ARAN99_ROW_1_extrinsic.pdf").write_bytes(b"%PDF")
+    assert saved_files(old) == (old / "ARAN99_ROW_1_extrinsic.yaml", old / "ARAN99_ROW_1_extrinsic.pdf")
+    assert saved_setup_dir(old, "S1") == old / "S1"
+    assert saved_files(tmp_path / "nothing") == (None, None)
+
+
 def test_version_in_window_title(win):
     """2026-11-11: the version shows beside the app name in the window frame."""
     from src.version import app_version

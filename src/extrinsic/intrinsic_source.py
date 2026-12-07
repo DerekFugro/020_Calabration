@@ -33,6 +33,42 @@ class Intrinsic:
     date: datetime | None = None
     date_what: str = ""    # what the date is, in words ("Lens photos taken")
     camera: str = ""       # camera the lens was made for (ROW, ForwardLeft, ...); '' if the file doesn't say
+    path: str = ""         # the lens file it was read from ('' = this session's Load Intrinsic result)
+
+
+def write_lens_copy(intr: "Intrinsic | None", folder) -> list:
+    """Cleanup D3: keep with a camera-position result the lens it was solved with.
+    Always lens_used.yaml (the exact numbers used and where they came from); plus a copy of the
+    lens file itself when it came from one (and its PDF report beside it, for our CAL_*.yaml).
+    Returns the files written."""
+    import shutil
+    from pathlib import Path
+    if intr is None:
+        return []
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    rec = {"source": intr.source, "serial": intr.serial, "camera": intr.camera,
+           "graded_pass": bool(intr.graded_pass), "warning": intr.warning,
+           "image_resolution": {"width": int(intr.width), "height": int(intr.height)},
+           "date": intr.date.isoformat(timespec="seconds") if intr.date else "", "date_what": intr.date_what,
+           "camera_matrix": {"rows": 3, "cols": 3, "data": [float(v) for v in np.asarray(intr.K, float).ravel()]},
+           "dist_coeffs": {"order": "k1 k2 p1 p2 k3",
+                           "data": [float(v) for v in np.asarray(intr.D, float).ravel()[:5]]},
+           "copied_file": os.path.basename(intr.path) if intr.path else ""}
+    out = [folder / "lens_used.yaml"]
+    out[0].write_text(yaml.safe_dump(rec, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    src = Path(intr.path) if intr.path else None
+    if src is not None and src.is_file():
+        files = [src]
+        if src.suffix.lower() in (".yaml", ".yml"):
+            from src.previous_runs import report_of         # its PDF report (new lens layout or old)
+            rep = report_of(src)
+            files += [rep] if rep is not None else []
+        for p in files:
+            if p.is_file():
+                shutil.copy2(p, folder / p.name)
+                out.append(folder / p.name)
+    return out
 
 
 def _camera(name: str) -> str:
@@ -84,13 +120,13 @@ def from_file(path: str) -> Intrinsic:
                      date=taken or _when(d.get("calibration_datetime", "")),
                      date_what=what if taken else "Lens worked out on")
         if g and g.get("passed") and not not_passed:
-            return Intrinsic(K, D, serial, f"{path} (PASS)", True, **extra)
+            return Intrinsic(K, D, serial, f"{path} (PASS)", True, path=path, **extra)
         if g:
             return Intrinsic(K, D, serial, f"{path} (NOT PASSED)", False,
                              f"The lens did not pass its own check ({g.get('headline', '')}). "
-                             "Usable for now; redo the lens.", **extra)
+                             "Usable for now; redo the lens.", path=path, **extra)
         return Intrinsic(K, D, serial, f"{path} (no grade)", False,
-                         "The lens file has no grade from this app. Usable for now; redo the lens.", **extra)
+                         "The lens file has no grade from this app. Usable for now; redo the lens.", path=path, **extra)
     if name.lower().endswith(".xml"):
         from src.van_scan import read_filed_xml
         f = read_filed_xml(path)
@@ -111,5 +147,5 @@ def from_file(path: str) -> Intrinsic:
         return Intrinsic(K, D, m.group(1) if m else "", f"{path} ({'NOT PASSED' if not_passed else 'not graded by this app'})",
                          False, why + " Usable for now; redo the lens.",
                          width=int(f["width"]), height=int(f["height"]), date=when, date_what="Lens calibrated",
-                         camera=_camera(mc.group("cam")) if mc else "")
+                         camera=_camera(mc.group("cam")) if mc else "", path=path)
     raise ValueError("Pick a CAL_*.yaml or an *_intrinsic_cal.xml file.")

@@ -160,7 +160,8 @@ class ReportScreen(QWidget):
         # ── Action buttons ─────────────────────────────────────────────────
         # The buttons sit in the top bar row (OneCameraScreen.actions; Derek, 2026-11-11), like Load Extrinsic.
         self.save_button    = QPushButton("Save all formats")
-        self.save_button.setToolTip("CAL_ YAML + PDF next to the photos, and every format in Calibration_<date>")
+        self.save_button.setToolTip("One result folder next to the photos: <van>_<camera>_<serial>_Lens_<date> "
+                                    "(report and fleet XML on top, Details\\, Formats\\)")
         self.save_button.setObjectName("primary_button")
         self.save_button.setFixedHeight(BUTTON_H)
         self.save_button.setEnabled(False)

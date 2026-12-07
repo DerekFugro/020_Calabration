@@ -3,7 +3,8 @@
 Derek, 2026-11-06: picking a folder that is already calibrated loads the saved result
 into the same report (3x3 squares, lens panel, View photos, Save, use for Load
 Extrinsic), so people can check each other's work.  Nothing is recalculated:
-  CAL_*.yaml      lens numbers, grade, reasons, warnings, lens steady, blur, board
+  <…_Lens_<date>>/Details/result.yaml (CAL_*.yaml before the output cleanup)
+                  lens numbers, grade, reasons, warnings, lens steady, blur, board
   *.dots.json     every dot in every photo -> the 3x3 squares and their fit
   RUN_*.json      who / where / when / app version (found by the yaml's run_id)
 check_by_rerunning() processes the photos again read-only (nothing in the folder
@@ -68,9 +69,10 @@ def load_saved(yaml_path: str | Path):
     from src.image_filter import FilterResult
     from src.pipeline import FolderRun
 
+    from src.previous_runs import photo_folder_of
     yp = Path(yaml_path)
     d = yaml.safe_load(yp.read_text(encoding="utf-8")) or {}
-    folder = yp.parent
+    folder = photo_folder_of(yp)          # <photos>\<…_Lens_<date>>\Details\result.yaml, or beside the photos
     K = np.array(d["camera_matrix"]["data"], float).reshape(3, 3)
     D = np.array(d["dist_coeffs"]["data"], float).reshape(1, -1)
     res = d.get("image_resolution") or {}
@@ -139,7 +141,8 @@ def load_saved(yaml_path: str | Path):
     run.run_id, run.run_log = run_id, str(log) if info else ""
     when = d.get("calibration_datetime", "")
     who = (info.get("pc") or {}).get("computer", "")
-    note = [f"LOADED from {yp.name} (saved {when.replace('T', ' ')}"
+    shown = yp.name if yp.parent == folder else f"{yp.parent.parent.name}"
+    note = [f"LOADED from {shown} (saved {when.replace('T', ' ')}"
             + (f" on {who}" if who else "") + f", app {d.get('app_version', 'unknown')})."]
     if not dets:
         note.append("No .dots.json files here (saved before 2026-11-05): the 3x3 squares can't be shown; "

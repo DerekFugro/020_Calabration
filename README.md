@@ -44,12 +44,12 @@ it). With it off, pick the camera from the usual list and type the serial.
 
 | Tab | What it does |
 |---|---|
-| **Load Intrinsic** (one camera) | Pick the photo folder, Run. If the folder was calibrated before, **Open results** or **Reprocess**. The report shows the PASS / NOT PASSED banner, why, what to shoot next, the 3×3 coverage grid, photos left out and the numbers. **Check by re-running** compares a saved result with today's app. **Save all formats** writes `CAL_<serial>_<date>.yaml/.pdf` next to the photos and every fleet format into `Calibration_<date>\`. **Open report** opens the PDF. |
-| **Load Extrinsic** (one camera) | Pick one camera's Old School folder; the lens is this session's Load Intrinsic result for the camera in the bar (or a lens file). Finds the wall discs and tennis balls itself, drops wrong targets, solves and combines the setups. Control is always the tennis-ball GCP in `control/Richmond`. If the folder was solved before you are asked: open it or solve again. **Save all formats** writes `<setup>\<photo>.EOP` beside each photo exactly as the old Old School program did, plus overlays, YAML, JSON, CSV, PDF, RWC, the office page `_CHECK.html` and the iVision `.cal` for RCC "Push to Server" into `Extrinsic_<date>\` (`.cal`: made the old GCP tool's way, which iVision was tested with — POS heading used as UTM grid heading, up lever arm with the old tool's height offset — plus the lens it was solved with; a second file `<same name>_newLeverArms.cal` has this app's real up lever arm for the iVision test; see `docs/ivision_cal/`). A lens that did not pass is flagged everywhere. Also reads Capture's `Position<N>` folders: the POS logger's CSV (used as it is), the sharpest photo, the date from Capture's log; positions rated NOT PASSED are left out. |
+| **Load Intrinsic** (one camera) | Pick the photo folder, Run. If the folder was calibrated before, **Open results** or **Reprocess**. The report shows the PASS / NOT PASSED banner, why, what to shoot next, the 3×3 coverage grid, photos left out and the numbers. **Check by re-running** compares a saved result with today's app. **Save all formats** writes one result folder `<van>_<camera>_<serial>_Lens_<date>\` next to the photos: the report `…_REPORT.pdf` and the fleet XML on top, `Details\result.yaml` (the app re-opens it), every other format in `Formats\`. **Open report** opens the PDF. |
+| **Load Extrinsic** (one camera) | Pick one camera's Old School folder; the lens is this session's Load Intrinsic result for the camera in the bar (or a lens file). Finds the wall discs and tennis balls itself, drops wrong targets, solves and combines the setups. Control is always the tennis-ball GCP in `control/Richmond`. If the folder was solved before you are asked: open it or solve again. **Save all formats** writes `<setup>\<photo>.EOP` beside each photo exactly as the old Old School program did, plus one result folder `<van>_<camera>_<serial>_Extrinsic_<date>\` with the report `…_REPORT.html` (office page) and the iVision `.cal` for RCC "Push to Server" on top, data files in `Details\`, overlays in `Setups\` (see Files written) (`.cal`: made the old GCP tool's way, which iVision was tested with — POS heading used as UTM grid heading, up lever arm with the old tool's height offset — plus the lens it was solved with; a second file `<same name>_newLeverArms.cal` has this app's real up lever arm for the iVision test; see `docs/ivision_cal/`). A lens that did not pass is flagged everywhere. Also reads Capture's `Position<N>` folders: the POS logger's CSV (used as it is), the sharpest photo, the date from Capture's log; positions rated NOT PASSED are left out. |
 | **Boards** | Add a board (dot layout CSV or chessboard) to the board library, print the true-scale PDF, measure it, test auto-detect. |
 
 **Saving again never leaves two answers side by side:** earlier results in the folder
-(CAL_ files, `Calibration_*`, `Extrinsic_*`, EOPs beside the photos) are moved to a
+(`…_Lens_*` and `…_Extrinsic_*` folders, old CAL_ files, `Calibration_*`, `Extrinsic_*`, EOPs beside the photos) are moved to a
 `Superseded\` subfolder first (`src/superseded.py`).
 
 ## SurveyorCapture
@@ -132,14 +132,22 @@ agree within 1.5°, height within 0.20 m. Camera names come from where the camer
 
 | Where | What |
 |---|---|
-| photo folder | `CAL_<serial>_<date>.yaml` + `.pdf`, `RUN_<date>.json` run log, `<photo>.dots.json` |
-| `Calibration_<date>\` | fleet XML, PG RWC, OpenCV YAML/XML, ROS, Kalibr, COLMAP, Metashape, JSON, CSV |
+| photo folder | `RUN_<date>.json` run log, `<photo>.dots.json` |
+| `<van>_<camera>_<serial>_Lens_<date>\` | lens: `<van>_<camera>_<serial>_REPORT.pdf` and the fleet XML `…_intrinsic_cal.xml` |
+| `…_Lens_<date>\Details\` | `result.yaml` (the app re-opens it; camera position reads it) |
+| `…_Lens_<date>\Formats\` | PG RWC, OpenCV YAML/XML, ROS, Kalibr, COLMAP, Metashape, JSON, CSV, README |
 | Old School setup folders | `<photo>.EOP` beside each photo (old program's naming) |
-| `Extrinsic_<date>\` | EOP + overlay per setup, YAML, JSON, CSV, PDF, RWC, `_CHECK.html`, iVision `<van>_<camera>_<serial>_<UTC>-UTC.cal` |
-| `Extrinsic_<date>\<same name>_newLeverArms.cal` | the same `.cal` with this app's up lever arm (the real camera height above the POS point; 0.46 m higher at Richmond). For the iVision test; the true-north numbers are kept in the YAML only |
+| `<van>_<camera>_<serial>_Extrinsic_<date>\` | camera position: `<van>_<camera>_<serial>_REPORT.html` (the report the office opens) and the iVision `<van>_<camera>_<serial>_<UTC>-UTC.cal` (push this) |
+| `…_Extrinsic_<date>\Details\` | `result.yaml` (the app re-opens it), `result.json`, `setups.csv`, PG exterior RWC, `<same .cal name>_newLeverArms.cal` (this app's up lever arm, 0.46 m higher at Richmond; for the iVision test) |
+| `…_Extrinsic_<date>\Lens\` | the lens it was solved with: `lens_used.yaml` (the numbers used and where they came from) and a copy of the lens file when it came from one |
+| `…_Extrinsic_<date>\Setups\<setup>\` | EOP copy, targets overlay PNG, targets JSON |
 | `Superseded\` | earlier results, moved there when you save again |
 
-Anything that did not pass is still written, with a `NOT_PASSED_` prefix.
+Anything that did not pass is still written. Camera position: `NOT_PASSED_` on the result
+folder, the report and the `.cal`. Lens: `NOT_PASSED_` on the folder, the report and the fleet
+XML. Results saved before the cleanup (`Extrinsic_<date>\`, `CAL_*.yaml`, `Calibration_<date>\`)
+still open and still move to `Superseded\`
+(`docs/cleanup/OutputCleanup_Plan.md`).
 **Everything is saved next to the photos, and nowhere else.**
 
 ## Van database (`src/camera_db.py`)
@@ -200,7 +208,7 @@ src  pipeline.py           THE lens calibration path (run_folder)
   calibrator.py, auto_clean.py, grading.py, coverage.py, not_used.py
   boards.py, board.py, board_builder.py
   camera_db.py             van database (read only), van_scan.py
-  output_writer.py         CAL_ YAML + PDF;  export_formats.py  every other format
+  output_writer.py         lens result.yaml + report PDF;  export_formats.py  every other format
   load_saved.py            re-open a saved result;  previous_runs.py  "already calibrated?"
   superseded.py            move earlier results to Superseded\
   extrinsic\               Old School: oldschool, control, geo, targets, solve, run,

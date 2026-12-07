@@ -1,17 +1,22 @@
 """outputs.py — write an Old School (extrinsic) result in every format we know.
 
-Per camera, into <camera folder>/Extrinsic_<date>/ :
-  <setup>/<photo id>.EOP     same layout as the old exe's EOP (see EOP_NOTE)
-  <setup>/<photo id>_targets.png   the photo with found targets, numbers and misses
-  <stem>_extrinsic.yaml      everything: angles (3 ways), lever arms, per setup, grade
-  <stem>_setups.csv          one row per setup
-  <stem>_extrinsic.json
-  PGExteriorCalibration_<serial>_<date>.RWC   old exe format (angles UNVERIFIED, see RWC_NOTE)
+Per camera, into <camera folder>/<van>_<camera>_<serial>_Extrinsic_<date>/ (src/result_names.py,
+docs/cleanup/OutputCleanup_Plan.md):
+  <van>_<camera>_<serial>_REPORT.html          the report: PASS/FAIL, checks, photos (office opens this)
   <van>_<camera>_<serial>_<UTC time>-UTC.cal   iVision (RCC pushes it), the old GCP tool's way
-  <same name>_newLeverArms.cal   the same with this app's up lever arm (for the iVision test)
-  <stem>_extrinsic.pdf       report
-  <stem>_CHECK.html          one page for the office: PASS/FAIL, checks, photos (open before loading)
-A camera that did not pass still gets its files, all named NOT_PASSED_…
+  Details/
+    result.yaml              everything: angles (3 ways), lever arms, per setup, grade (the app reads it)
+    result.json              the same
+    setups.csv               one row per setup
+    PGExteriorCalibration_<serial>_<date>.RWC   old exe format (angles UNVERIFIED, see RWC_NOTE)
+    <the .cal name>_newLeverArms.cal   the same with this app's up lever arm (for the iVision test)
+  Lens/                      the lens it was solved with (D3): lens_used.yaml (the numbers used) and
+                             a copy of the lens file (+ its PDF for our CAL_*.yaml) when it came from one
+  Setups/<setup>/
+    <photo id>.EOP           same layout as the old exe's EOP (see EOP_NOTE)
+    <photo id>_targets.png   the photo with found targets, numbers and misses
+    <photo id>.targets.json
+A camera that did not pass gets NOT_PASSED_ on the folder, the report and the .cal.
 
 And, exactly as the old Old School program did (Derek, 2026-11-11: the office may still
 look for them there), <setup folder>/<photo id>.EOP beside each photo, passed or not, no
@@ -54,6 +59,26 @@ def opk(R_wc) -> tuple[float, float, float]:
     om = math.degrees(math.atan2(-M[1, 2], M[2, 2]))
     ka = math.degrees(math.atan2(-M[0, 1], M[0, 0]))
     return ph, om, ka
+
+
+RESULT_YAML = "result.yaml"      # in <result folder>/Details/
+
+
+def saved_files(folder) -> tuple[Path | None, Path | None]:
+    """(the YAML the app re-opens, the report) of a saved result folder, new layout or old (D4)."""
+    folder = Path(folder)
+    y = folder / "Details" / RESULT_YAML
+    if y.is_file():
+        rep = next(iter(sorted(folder.glob("*_REPORT.html")) + sorted(folder.glob("REPORT.html"))), None)
+        return y, rep
+    y = next(iter(sorted(folder.glob("*_extrinsic.yaml"))), None)          # before the cleanup
+    return y, next(iter(sorted(folder.glob("*_extrinsic.pdf"))), None)
+
+
+def saved_setup_dir(folder, setup_name: str) -> Path:
+    """Where a saved result keeps one setup's overlay: Setups/<setup>/ (or <setup>/ before the cleanup)."""
+    new = Path(folder) / "Setups" / setup_name
+    return new if new.is_dir() else Path(folder) / setup_name
 
 
 _M_RWC = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])   # rwc_convention.json
@@ -300,23 +325,23 @@ def write_eops_beside_photos(cam, site) -> tuple[list[Path], list[Path]]:
 
 def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: str = "",
                   out_root: str | None = None, intrinsic=None, beside_photos: bool = False) -> Path:
+    from src import result_names as rn
     dt = datetime.now()
-    out = Path(out_root or cam.folder) / f"Extrinsic_{dt:%Y%m%d_%H%M%S}"
-    out.mkdir(parents=True, exist_ok=True)
-    pre = "" if cam.passed else "NOT_PASSED_"
-    stem = f"{pre}{cam.van}_{cam.camera}_{serial}"
+    out = rn.new_folder(out_root or cam.folder, rn.EXTRINSIC, cam.van, cam.camera, serial, dt, cam.passed)
+    details, setups_dir = out / rn.DETAILS, out / rn.SETUPS
+    details.mkdir()
     overlays = {}
     for sr in cam.setups:
         if sr.match is None:
             continue
-        d = out / sr.setup.name
-        d.mkdir(exist_ok=True)
+        d = setups_dir / sr.setup.name
+        d.mkdir(parents=True, exist_ok=True)
         pid = Path(sr.setup.photo).stem
         if sr.solve is not None:
-            write_eop(sr, site, d / f"{pre}{pid}.EOP", cam.K)
+            write_eop(sr, site, d / f"{pid}.EOP", cam.K)
         img = overlay(sr, site, cam.K, cam.D)
         if img is not None:
-            cv2.imwrite(str(d / f"{pre}{pid}_targets.png"), img)
+            cv2.imwrite(str(d / f"{pid}_targets.png"), img)
             overlays[sr.setup.name] = img
     data = summary(cam, serial, intrinsic_source)
     from src.extrinsic import ivision_cal
@@ -332,13 +357,12 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
         data["ivision_cal"] = {"not_written": str(exc)}
     try:
         from src.extrinsic.target_files import write_target_files
-        write_target_files(cam, site, out_dir=out, run_id=getattr(cam, "run_id", ""))
+        write_target_files(cam, site, out_dir=setups_dir, run_id=getattr(cam, "run_id", ""))
     except Exception:  # noqa: BLE001 - the detail file never costs the save
         pass
-    (out / f"{stem}_extrinsic.yaml").write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
-                                                encoding="utf-8")
-    (out / f"{stem}_extrinsic.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
-    with open(out / f"{stem}_setups.csv", "w", newline="", encoding="utf-8") as fh:
+    (details / RESULT_YAML).write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    (details / "result.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    with open(details / "setups.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["setup", "passed", "targets", "miss_rms_mm", "range_m", "pan_deg", "tilt_deg", "roll_deg",
                     "lever_forward_m", "lever_right_m", "up_above_pavement_m", "problems"])
@@ -347,22 +371,23 @@ def export_camera(cam, site, serial: str, intrinsic_source: str, camera_view: st
             lv = s["lever_forward_right_m"] or [None] * 2
             w.writerow([s["name"], s["passed"], s["targets"], s["miss_rms_mm"], s["range_m"], *pt, *lv,
                         s["up_above_pavement_m"], " | ".join(s["problems"])])
-    write_rwc(cam, serial, out / f"{pre}PGExteriorCalibration_{serial}_{dt:%Y%b%d_%H_%M}.RWC", camera_view)
+    write_rwc(cam, serial, details / f"PGExteriorCalibration_{serial}_{dt:%Y%b%d_%H_%M}.RWC", camera_view)
     if cal_vals is not None:
         now = datetime.now().astimezone()                # same time in both names
         ivision_cal.write_cal(cam, site, serial, intrinsic, out, now=now, values=cal_vals)
-        ivision_cal.write_cal(cam, site, serial, intrinsic, out, now=now, values=cal_new,
+        ivision_cal.write_cal(cam, site, serial, intrinsic, details, now=now, values=cal_new,
                               suffix=ivision_cal.NEW_LEVER_SUFFIX)
     try:
         from src.extrinsic.html_report import write_html
-        write_html(cam, site, data, out / f"{stem}_CHECK.html", serial, intrinsic, overlays)
+        write_html(cam, site, data, out / rn.report_name(cam.van, cam.camera, serial, cam.passed), serial,
+                   intrinsic, overlays)
     except Exception as exc:  # noqa: BLE001
-        (out / f"{stem}_html_error.txt").write_text(str(exc), encoding="utf-8")
+        (details / "report_error.txt").write_text(str(exc), encoding="utf-8")
     try:
-        from src.extrinsic.report import write_pdf
-        write_pdf(cam, data, out / f"{stem}_extrinsic.pdf")
-    except Exception as exc:  # noqa: BLE001
-        (out / f"{stem}_pdf_error.txt").write_text(str(exc), encoding="utf-8")
+        from src.extrinsic.intrinsic_source import write_lens_copy
+        write_lens_copy(intrinsic, out / rn.LENS_COPY)
+    except Exception as exc:  # noqa: BLE001 - the copy never costs the save
+        (details / "lens_copy_error.txt").write_text(str(exc), encoding="utf-8")
     if beside_photos:
         cam.eops_beside_photos = write_eops_beside_photos(cam, site)
     return out

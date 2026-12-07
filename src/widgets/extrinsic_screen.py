@@ -14,7 +14,7 @@ Changing the camera in the bar clears this tab (new_camera).
 Buttons (View photos, Solve, Save all formats, Open report) sit in the top bar row, shown
 only on this tab (self.actions; Derek, 2026-11-11).  A camera folder that was solved and
 saved before says so: open the saved results, or solve again.  Save moves the earlier
-Extrinsic_<date> folders into Superseded (src/superseded.py): one current result.
+result folders into Superseded (src/superseded.py): one current result.
 """
 
 from __future__ import annotations
@@ -72,8 +72,8 @@ class ExtrinsicScreen(QWidget):
         self._provider = intrinsic_provider or (lambda: None)
         self._cs = None            # CameraSetups
         self._folder_cam = ""      # camera in the Old School folder name
-        self._loaded = None        # (Extrinsic_<date> folder, its saved data) when showing saved results
-        self._report_pdf = None    # the PDF of the result on screen, once saved
+        self._loaded = None        # (saved result folder, its saved data) when showing saved results
+        self._report = None        # the report (REPORT.html) of the result on screen, once saved
         self._saved = False        # the solved result on screen was saved
         self._intr = None          # Intrinsic
         self._res = None           # CameraResult
@@ -95,7 +95,7 @@ class ExtrinsicScreen(QWidget):
         self.view_btn = QPushButton("View photos...")
         self.view_btn.clicked.connect(self._open_viewer)
         self.report_btn = QPushButton("Open report")
-        self.report_btn.setToolTip("The PDF of the result on screen (after Save, or an earlier saved result)")
+        self.report_btn.setToolTip("The report of the result on screen (after Save, or an earlier saved result)")
         self.report_btn.clicked.connect(self._open_report)
         # These buttons live in the top bar row (app_window puts self.actions there).
         self.actions = QWidget()
@@ -178,7 +178,7 @@ class ExtrinsicScreen(QWidget):
         from src.extrinsic.oldschool import scan_old_school
         root = self.folder.text().strip()
         self._cs, self._res, self._folder_cam = None, None, ""
-        self._loaded, self._report_pdf = None, None
+        self._loaded, self._report = None, None
         self.result.hide(); self.setups.clear(); self.details.clear()
         if not os.path.isdir(root):
             QMessageBox.warning(self, "Folder", "Pick a folder that exists."); self._buttons(); return
@@ -207,13 +207,14 @@ class ExtrinsicScreen(QWidget):
     # ── solved before? (Derek, 2026-11-11) ───────────────────────────────────
     @staticmethod
     def _saved_data(folder: Path):
-        """(data, pdf) from an Extrinsic_<date> folder, or (None, None)."""
-        y = next((p for p in sorted(folder.glob("*_extrinsic.yaml"))), None)
+        """(data, report) from a saved result folder (new layout or old), or (None, None)."""
+        from src.extrinsic.outputs import saved_files
+        y, report = saved_files(folder)
         try:
             data = yaml.safe_load(y.read_text(encoding="utf-8")) if y else None
         except (OSError, ValueError, yaml.YAMLError):
             data = None
-        return data, next((p for p in sorted(folder.glob("*_extrinsic.pdf"))), None)
+        return data, report
 
     def _ask_about_saved(self):
         from src.superseded import extrinsic_results
@@ -223,8 +224,9 @@ class ExtrinsicScreen(QWidget):
         last = saved[-1]
         data, pdf = self._saved_data(last)
         g = (data or {}).get("grade") or {}
-        when = last.name.replace("Extrinsic_", "")
-        when = f"{when[:4]}-{when[4:6]}-{when[6:8]} {when[9:11]}:{when[11:13]}" if len(when) >= 13 else when
+        from src.result_names import folder_time
+        t = folder_time(last.name)
+        when = f"{t:%Y-%m-%d %H:%M}" if t else last.name
         what = (f"{data.get('camera', '?')} serial {data.get('serial', '?')}: "
                 f"{'PASS' if g.get('passed') else 'NOT PASSED'}") if data else "(the saved files can't be read)"
         box = QMessageBox(self)
@@ -234,7 +236,7 @@ class ExtrinsicScreen(QWidget):
         box.setInformativeText("Open the saved results, or solve again?  (Saving a new result moves this one "
                                "into Superseded.)")
         open_btn = box.addButton("Open results", QMessageBox.ButtonRole.AcceptRole) if data else None
-        pdf_btn = box.addButton("Open PDF", QMessageBox.ButtonRole.ActionRole) if pdf else None
+        pdf_btn = box.addButton("Open report", QMessageBox.ButtonRole.ActionRole) if pdf else None
         redo_btn = box.addButton("Solve again", QMessageBox.ButtonRole.DestructiveRole)
         box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(open_btn or redo_btn)
@@ -253,7 +255,7 @@ class ExtrinsicScreen(QWidget):
     def _show_saved(self, folder: Path, data: dict, pdf):
         """Show a saved result from its files: banner, setups, and each setup's saved overlay."""
         self._res = None
-        self._loaded, self._report_pdf = (folder, data), pdf
+        self._loaded, self._report = (folder, data), pdf
         g = data.get("grade") or {}
         ok = bool(g.get("passed"))
         pt = data.get("pointing_deg") or {}
@@ -290,9 +292,9 @@ class ExtrinsicScreen(QWidget):
         return f"{res.camera or 'This camera'} has a camera position that is not saved."
 
     def _open_report(self):
-        if self._report_pdf and Path(self._report_pdf).exists():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._report_pdf)))
-            self.status.emit(f"Opened {Path(self._report_pdf).name}")
+        if self._report and Path(self._report).exists():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._report)))
+            self.status.emit(f"Opened {Path(self._report).name}")
 
     @property
     def van(self) -> str:
@@ -324,7 +326,7 @@ class ExtrinsicScreen(QWidget):
         if self._worker is not None and self._worker.isRunning():
             return
         self._cs, self._intr, self._res, self._folder_cam = None, None, None, ""
-        self._loaded, self._report_pdf = None, None
+        self._loaded, self._report = None, None
         self.folder.clear(); self.lens.clear(); self.setups.clear(); self.details.clear()
         self.result.hide(); self.lens_info.hide(); self.view.set_bgr(None)
         self._camera_text(); self._buttons()
@@ -400,7 +402,7 @@ class ExtrinsicScreen(QWidget):
         if isinstance(res, Exception):
             QMessageBox.critical(self, "Solve", str(res)); self.status.emit(str(res)); return
         self._res = res
-        self._loaded, self._report_pdf = None, None      # a new result: its report comes with Save
+        self._loaded, self._report = None, None      # a new result: its report comes with Save
         self._saved = False
         res.van_database_used = self.bar.use_db
         from src.extrinsic.lens_check import warnings_text
@@ -479,7 +481,8 @@ class ExtrinsicScreen(QWidget):
         if i < 0 or i >= len(setups):
             return
         s = setups[i]
-        pngs = sorted((folder / str(s.get("name", ""))).glob("*_targets.png"))
+        from src.extrinsic.outputs import saved_setup_dir
+        pngs = sorted(saved_setup_dir(folder, str(s.get("name", ""))).glob("*_targets.png"))
         img = cv2.imread(str(pngs[0])) if pngs else (cv2.imread(s["photo"]) if s.get("photo") and os.path.exists(s["photo"]) else None)
         self.view.set_bgr(img)
         L = [f"{s.get('name')}   seed: {s.get('seed') or '-'}   photo: {s.get('photo')}"]
@@ -505,7 +508,8 @@ class ExtrinsicScreen(QWidget):
         view = "0" if res.camera == "ROW" else ""
         out = export_camera(res, self.site, serial, self._intr.source, camera_view=view, intrinsic=self._intr,
                             beside_photos=True)
-        self._report_pdf = next(iter(sorted(Path(out).glob("*_extrinsic.pdf"))), None)
+        from src.extrinsic.outputs import saved_files
+        self._report = saved_files(out)[1]            # the REPORT.html page (cleanup D1)
         self._saved = True
         msg = f"Wrote:\n{out}"
         written_eops, old_eops = getattr(res, "eops_beside_photos", ([], []))
@@ -516,12 +520,15 @@ class ExtrinsicScreen(QWidget):
         if moved:
             msg += f"\n\nThe earlier result ({', '.join(p.name for p in moved)}) moved to Superseded."
         if not res.passed:
-            msg += "\n\nNot passed: files are named NOT_PASSED_."
+            msg += "\n\nNot passed: the folder, the report and the .cal are named NOT_PASSED_."
+        if self._report:
+            msg += f"\n\nReport: {Path(self._report).name}"
+        msg += "\nThe lens it was solved with is copied into Lens\\."
         from src.extrinsic.ivision_cal import NEW_LEVER_SUFFIX, cal_values
         cals = sorted(p for p in Path(out).glob("*.cal") if not p.stem.endswith(NEW_LEVER_SUFFIX))
         if cals:
             msg += (f"\n\niVision .cal (for RCC, the old tool's way): {cals[0].name}\n"
-                    f"With this app's up lever arm, for the iVision test: {cals[0].stem}{NEW_LEVER_SUFFIX}.cal")
+                    f"With this app's up lever arm, for the iVision test: Details\\{cals[0].stem}{NEW_LEVER_SUFFIX}.cal")
             try:
                 ws = cal_values(res, self.site)["warnings"] + cal_values(res, self.site, old_up=False)["warnings"]
                 msg += "".join(f"\n  ! {w}" for w in dict.fromkeys(ws))
@@ -543,4 +550,4 @@ class ExtrinsicScreen(QWidget):
         self.solve_btn.setEnabled(self._cs is not None and self._intr is not None and bool(self.bar.camera)
                                   and not busy)
         self.save_btn.setEnabled(self._res is not None and self._res.R_bc is not None and not busy)
-        self.report_btn.setEnabled(bool(self._report_pdf) and not busy)
+        self.report_btn.setEnabled(bool(self._report) and not busy)

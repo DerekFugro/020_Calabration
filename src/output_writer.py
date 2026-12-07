@@ -84,8 +84,9 @@ def write_yaml(
     dt: datetime | None = None,
     role: str = "",
     run_id: str = "",
+    out_file: str | Path | None = None,
 ) -> Path:
-    """Serialise calibration results to a YAML file.
+    """Serialise calibration results to a YAML file (out_file, or CAL_<serial>_<date>.yaml beside the photos).
 
     *role* is the camera's rig role (e.g. PAVE, ROW).  It is recorded in the
     file; blank is allowed.
@@ -94,7 +95,7 @@ def write_yaml(
     """
     dt = dt or datetime.now()
     folder = Path(image_folder)
-    out_path = _unique_path(folder, _make_stem(serial, dt), ".yaml")
+    out_path = Path(out_file) if out_file else _unique_path(folder, _make_stem(serial, dt), ".yaml")
 
     cam = cal_result.camera_matrix
     dist = cal_result.dist_coeffs
@@ -105,7 +106,8 @@ def write_yaml(
         "calibration_datetime":     dt.isoformat(timespec="seconds"),
         "app_version":              _app_version(),
         "run_id":                   run_id,
-        "photos_taken":             _photos_taken(folder),
+        "photo_folder":             str(folder),
+        "photos_taken":            _photos_taken(folder),
         "rms_reprojection_error":   round(float(cal_result.rms), 6),
         "image_count_used":         cal_result.image_count_used,
         "photos":                   _folder_summary(cal_result, folder),
@@ -335,14 +337,15 @@ def write_pdf(
     filter_results: list[FilterResult],
     image_folder: str | Path,
     dt: datetime | None = None,
+    out_file: str | Path | None = None,
 ) -> Path:
-    """Generate the calibration PDF report.
+    """Generate the calibration PDF report (out_file, or CAL_<serial>_<date>.pdf beside the photos).
 
     Returns the path of the written file.
     """
     dt = dt or datetime.now()
     folder = Path(image_folder)
-    out_path = _unique_path(folder, _make_stem(serial, dt), ".pdf")
+    out_path = Path(out_file) if out_file else _unique_path(folder, _make_stem(serial, dt), ".pdf")
 
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_margins(_MARGIN, _MARGIN, _MARGIN)
@@ -473,6 +476,8 @@ def write_outputs(
     dt: datetime | None = None,
     role: str = "",
     run_id: str = "",
+    yaml_file: str | Path | None = None,
+    pdf_file: str | Path | None = None,
 ) -> tuple[Path, Path]:
     """Write YAML + PDF with a shared timestamp.  Returns (yaml_path, pdf_path).
 
@@ -480,9 +485,9 @@ def write_outputs(
     folder is stamped with the same one).
     """
     dt = dt or datetime.now()
-    yaml_path = write_yaml(cal_result, board_config, serial, image_folder, dt, role, run_id)
+    yaml_path = write_yaml(cal_result, board_config, serial, image_folder, dt, role, run_id, out_file=yaml_file)
     pdf_path = write_pdf(
         cal_result, board_config, serial,
-        detections, filter_results, image_folder, dt,
+        detections, filter_results, image_folder, dt, out_file=pdf_file,
     )
     return yaml_path, pdf_path
