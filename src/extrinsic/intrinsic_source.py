@@ -2,7 +2,7 @@
 
 Accepted (Derek, 2026-11-03: a lens that did not pass may be used for now, with a warning):
   * this session's Load Intrinsic result for the camera, passed or not;
-  * our CAL_*.yaml, passed or not;
+  * our lens result (<…_Lens_<date>>/Details/result.yaml, or an older CAL_*.yaml), passed or not;
   * a fleet intrinsic XML (<VAN>_<Camera>_<Serial>_intrinsic_cal.xml), ours or older ones,
     including NOT_PASSED_ files.
 Anything that did not pass, or was never graded by this app, carries a `warning` that is
@@ -148,4 +148,5 @@ def from_file(path: str) -> Intrinsic:
                          False, why + " Usable for now; redo the lens.",
                          width=int(f["width"]), height=int(f["height"]), date=when, date_what="Lens calibrated",
                          camera=_camera(mc.group("cam")) if mc else "", path=path)
-    raise ValueError("Pick a CAL_*.yaml or an *_intrinsic_cal.xml file.")
+    raise ValueError("Pick a lens result.yaml (in a …_Lens_<date>\\Details folder), "
+                     "an older CAL_*.yaml, or an *_intrinsic_cal.xml file.")

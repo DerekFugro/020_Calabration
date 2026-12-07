@@ -3,7 +3,8 @@
 For each folder holding calibration photos it works out:
   camera  from the folder name (ForwardRight, FR, Row, RearLeft…)
   serial  from a filed intrinsic XML  <VAN>_<Camera>_<Serial>_intrinsic_cal.xml
-          or one of our CAL_<serial>_… YAMLs, in the folder or its parent
+          or our newest lens result's Details/result.yaml, or an older CAL_<serial>_… YAML,
+          in the folder or its parent
   van     from the path (ARAN65, "Aran 68", ARAN_75…)
 Anything it can't work out is left blank for the user to fill in.
 """

@@ -2,7 +2,7 @@
 
 Pick ONE camera's Old School folder (…\\Old School\\ForwardLeft) and its lens file.
 The lens comes from this session's Load Intrinsic result for the same camera when it
-passed, or from a CAL_*.yaml / *_intrinsic_cal.xml file.  Solve finds every target,
+passed, or from a lens result.yaml (older: CAL_*.yaml) / *_intrinsic_cal.xml file.  Solve finds every target,
 works out the camera's angles, height and lever arms, and Save writes every format.
 
 Camera and serial come from the bar on top (Derek, 2026-11-10: one camera end to end).

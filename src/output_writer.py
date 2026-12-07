@@ -1,10 +1,11 @@
 """output_writer.py — Write the YAML calibration file and PDF report.
 
-Filename convention:  CAL_<SerialNumber>_<YYYYMMDD_HHMMSS>[_N].<ext>
-  where the optional _N suffix prevents overwriting an existing file.
+The app saves into a lens result folder (src/result_names.py): Details/result.yaml and
+<van>_<camera>_<serial>_REPORT.pdf, passed in as out_file.  Without out_file (older callers)
+the names are CAL_<SerialNumber>_<YYYYMMDD_HHMMSS>[_N].<ext> beside the images, where the
+optional _N suffix prevents overwriting an existing file.
 
-These files are the app's own working record, written next to the images.
-They are written next to the images, and nowhere else.
+These files are the app's own working record, written next to the images, and nowhere else.
 
 Public API
 ----------

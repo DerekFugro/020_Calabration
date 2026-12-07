@@ -6,7 +6,7 @@ from the csv, the starting guess, whether the setup was used and why not, the so
 summary, and every target the pose says should be in view: wall disc or tennis ball,
 found or not (and whether on the first pass or the second look), where it was found and
 where the pose put it (px), used or dropped and why, its leave-one-out miss (mm), range,
-and its surveyed position.  Also copied into the Extrinsic_<date> folder at Save.
+and its surveyed position.  Also copied into the result folder's Setups/<setup>/ at Save.
 """
 
 from __future__ import annotations

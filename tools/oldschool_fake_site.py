@@ -124,7 +124,7 @@ def render(site, van: VanPose, t: Truth, seed: int = 0) -> np.ndarray:
 
 
 def lens_yaml(serial: str) -> str:
-    """A lens file the Camera position step can read (CAL_<serial>_<date>.yaml)."""
+    """A lens file the Camera position step can read (the older CAL_<serial>_<date>.yaml form)."""
     k = ", ".join(f"{v:g}" for v in K.ravel())
     d = ", ".join("0" for _ in range(5))
     return (f"serial_number: '{serial}'\nimage_width: {W}\nimage_height: {H}\n"
