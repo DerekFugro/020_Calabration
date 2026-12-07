@@ -379,7 +379,8 @@ Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the a
   satellites, position RMS < 1 m) and the van did not move (roll / pitch / heading spread
   small). Otherwise NOT PASSED: "POS lost accuracy" or "the van moved".
 - **Photos:** PASS if at least one photo is sharp and has a picture (not the card's
-  "no signal" screen). Otherwise NOT PASSED: "photos blurry / no picture".
+  "no signal" screen). Otherwise NOT PASSED: "the photos are blurry", "the photos are too plain to use" (a real but
+  flat view, e.g. ARAN59 RearLeft 2026-11-29), or "the camera sent no picture" (no signal only).
 - NOT PASSED → "Redo this position"; the folder is kept, its rating saved in the log, and
   the solve skips it.
 

@@ -170,8 +170,13 @@ def rate_position(pos, photos: list[PhotoCheck], still: dict | None = None) -> R
     if not photos:
         why.append("no photos were saved")
     elif not good:
-        if all(p.no_signal or p.contrast < MIN_CONTRAST for p in photos):
-            why.append("the photos show no picture")
+        # Derek 2026-12-07: say "no picture" only when the camera really sent none.  A real view
+        # of a flat surface (ARAN59 RearLeft 2026-11-29: contrast 7.4, sharpness 32) is "too plain".
+        if all(p.no_signal for p in photos):
+            why.append("the camera sent no picture (check the camera and its cable)")
+        elif all(p.no_signal or p.contrast < MIN_CONTRAST for p in photos):
+            why.append("the photos are too plain to use (almost one flat colour: is the view blocked "
+                       "or the lens covered?)")
         else:
             why.append("the photos are blurry")
     best = max(good or photos, key=lambda p: p.sharpness, default=None)

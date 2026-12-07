@@ -57,6 +57,7 @@ def _pos(**kw):
 GOOD = osc.PhotoCheck("a.jpg", 300.0, 60.0, False)
 BLUR = osc.PhotoCheck("b.jpg", 3.0, 60.0, False)
 BARS = osc.PhotoCheck("c.jpg", 900.0, 90.0, True)
+PLAIN = osc.PhotoCheck("d.jpg", 32.6, 7.4, False)      # ARAN59 RearLeft 2026-11-29: a real but flat view
 
 
 @pytest.mark.parametrize("pos, photos, words", [
@@ -68,7 +69,9 @@ BARS = osc.PhotoCheck("c.jpg", 900.0, 90.0, True)
     (_pos(rows=5000), [GOOD], ["the POS logging stopped early"]),
     (None, [GOOD], ["the POS did not finish logging this position"]),
     (_pos(), [BLUR, BLUR], ["the photos are blurry"]),
-    (_pos(), [BARS], ["the photos show no picture"]),
+    (_pos(), [BARS], ["the camera sent no picture (check the camera and its cable)"]),
+    (_pos(), [PLAIN, BARS], ["the photos are too plain to use (almost one flat colour: is the view blocked "
+                             "or the lens covered?)"]),
     (_pos(), [], ["no photos were saved"]),
 ])
 def test_rating(pos, photos, words):
