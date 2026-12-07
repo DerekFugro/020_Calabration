@@ -63,6 +63,8 @@ class Setup:
     problems: list = field(default_factory=list)
     when: datetime | None = None    # when the photo was taken (Capture's log); None = from the name
     left_out: str = ""              # why the solve skips it (e.g. rated NOT PASSED when collected)
+    capture_camera: str = ""        # camera and serial from Capture's log ('' for old ARAN folders)
+    capture_serial: str = ""
 
 
 @dataclass
@@ -73,6 +75,13 @@ class CameraSetups:
     setups: list = field(default_factory=list)
     old_exterior_rwc: str = ""
     old_interior_rwc: str = ""
+
+    def from_capture(self) -> tuple[str, str]:
+        """(camera, serial) from Capture's logs when every position agrees; '' where they don't
+        or there is no log (old ARAN folders).  Derek 2026-12-07: our own data fills the top bar."""
+        cams = {camera_from_name(s.capture_camera) or s.capture_camera for s in self.setups if s.capture_camera}
+        sers = {s.capture_serial for s in self.setups if s.capture_serial}
+        return (next(iter(cams)) if len(cams) == 1 else "", next(iter(sers)) if len(sers) == 1 else "")
 
 
 def _first_col(header, name):
@@ -161,6 +170,8 @@ def _setup(folder: str) -> Setup:
     log = _capture_log(folder)
     if log:
         osd = log["old_school"]
+        s.capture_camera = str(osd.get("camera") or log.get("camera") or "").strip()
+        s.capture_serial = str(osd.get("serial") or log.get("serial") or "").strip()
         best = (osd.get("rating") or {}).get("best_photo") or ""
         if best and os.path.isfile(os.path.join(folder, best)):
             s.photo = os.path.join(folder, best)

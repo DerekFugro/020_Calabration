@@ -207,6 +207,31 @@ class CameraBar(QWidget):
         self._apply()
         self.changed.emit()
 
+    def select_camera(self, camera: str, serial: str = "") -> bool:
+        """Pick this camera (and serial) as if the crew had (Derek 2026-12-07: Old School folders
+        made by Capture fill the bar).  The van database still checks the serial: one that
+        disagrees stays, with the usual warning.  False if the camera is not in the list."""
+        from src.van_scan import camera_from_name
+        want = camera_from_name(camera) or camera
+
+        def same(text: str) -> bool:
+            t = text.strip()
+            return bool(t) and (camera_from_name(t) or t).lower() == want.lower()
+
+        i = next((k for k in range(self.role_combo.count()) if same(self.role_combo.itemText(k))), -1)
+        if i >= 0:
+            self.role_combo.setCurrentIndex(i)
+        elif self.role_combo.isEditable():
+            self.role_combo.setEditText(camera.upper())
+        else:
+            return False                         # the van database does not list it
+        if serial and serial != self.serial:
+            if self._db_serial and serial != self._db_serial:
+                self._unlocked = True            # keep Capture's serial; the bar warns it disagrees
+            self.serial_input.setText(serial)
+            self._apply()
+        return True
+
     # ── serial ───────────────────────────────────────────────────────────────
     def _lock_serial(self, locked: bool) -> None:
         self.serial_input.setReadOnly(locked)
