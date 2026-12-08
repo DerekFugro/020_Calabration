@@ -27,7 +27,7 @@ from another van). Choices:
 |---|---|
 | **Collect lens photos** | SurveyorCapture, as its own process (`--van`, `--no-db` when unticked) |
 | **Calibrate lens** | main window, Load Intrinsic |
-| **Collect Old School photos** | SurveyorCapture in Old School mode (`--old-school`): asks for a root folder, makes `ExtrinsicAran<XX>_<date time>`, starts the POS logger (installed `ACSApps\POSProcessing\POSProcessing.exe`, else its source folder); per camera, **Save image** at each position = `<camera>\Position<N>` with 5 photos + 2 minutes of POS data, rated PASS / NOT PASSED (POS green the whole time, van still, a sharp photo). |
+| **Collect Old School photos** | SurveyorCapture in Old School mode (`--old-school`): asks for a root folder, makes `ExtrinsicAran<XX>_<date time>`, starts the POS logger (installed `ACSApps\POSProcessing\POSProcessing.exe`, else its source folder); per camera, **Save image** at each position = `<camera>\Position<N>` with 5 photos + 1 minute of POS data, rated PASS / NOT PASSED (POS green the whole time, van still, a sharp photo). |
 | **Camera position** | main window, Load Extrinsic |
 | Boards… | main window, Boards |
 

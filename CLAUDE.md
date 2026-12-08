@@ -104,7 +104,7 @@ context], [inference]. Never claim something is tested or done unless it was.
   logging at the same time). Test runs go to `E:\DP\SurveyorTest_OldSchool\` (Derek can
   open it), not only the scratchpad.
 - **Whole Old School process without a van:** `tools/oldschool_dryrun.py`. On the van (real
-  cameras + POS, van parked): `tools/oldschool_fulltest.py` (~2 min per position; run in the background).
+  cameras + POS, van parked): `tools/oldschool_fulltest.py` (~1.5 min per position; run in the background).
 - **POS recording groups:** Capture's `SurveyorPOS_*\LV_1_*.000` holds only what POSView's
   Ethernet Logging sends. To be usable in POSPac MMS it should match the truck USB logs: 1, 2,
   3, 4, 5, 9, 10, 11, 99, 10001, 10006, 10009 (ARAN59 lacked 5 and 10009 on 2026-11-15).

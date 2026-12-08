@@ -6,7 +6,7 @@ development PC its source folder (E:\\DP\\POSProcessor, .venv pythonw.exe app.py
 install is found.  Capture starts it as a child process with pipes; the two exchange one JSON object per line
 (its docs/Comunication4OtherApps.md, protocol 2).  It records the POS LV while Capture
 is open; at each Old School position Capture sends `mark` with the position's folder and
-the POS logger writes 2 minutes of POS navigation into that folder, then sends `mark_done`
+the POS logger writes 1 minute of POS navigation into that folder, then sends `mark_done`
 with a summary that rates the position.
 
 Rules from its docs: read its output all the time (a full pipe blocks it); close it with
@@ -35,7 +35,7 @@ LOGGING_WAIT_S = 30.0          # hello + logging should come within this
 REPLY_WAIT_S = 10.0
 BYE_WAIT_S = 10.0
 HEARTBEAT_LOST_S = 180.0       # heartbeat every 60 s; none for 3 minutes = the POS app is gone
-MARK_SECONDS = 120.0           # Derek 2026-12-02: 2 minutes per position (was 5)
+MARK_SECONDS = 60.0            # Derek 2026-12-08: 1 minute per position (was 5, then 2)
 
 HELP = "Call for help."
 

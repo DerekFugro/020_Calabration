@@ -11,7 +11,7 @@ Adding mode (add_to / --add-to): the calibration app's "Take 50 more" opens Capt
 folder it graded; new photos go straight into that folder (no new subfolder).
 Old School mode (old_school / --old-school, Phase 8): asks for a root folder, makes
 ExtrinsicAran<XX>_<date time> in it, starts the POS logger, and shows the Old School panel
-(POS light, Save image, 2-minute wait, rating) instead of the lens-photo buttons.
+(POS light, Save image, 1-minute wait, rating) instead of the lens-photo buttons.
   status  plain words
 Read only towards ARAN: opens, reads and closes one input; changes no settings.
 When the camera's own size is not the ACS (database) size the card is scaling the picture:

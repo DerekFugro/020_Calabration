@@ -10,7 +10,7 @@
 SurveyorCapture's Old School mode (Phase 8, 2026-11-15) makes
 ExtrinsicAran<XX>_<date time>/<camera>/Position<N>/
     <camera>_<time>.jpg x 5   the photo used is the sharpest (the log's best_photo)
-    NN_<camera>_Position<N>.csv   the POS logger's 2 minutes: lat_deg, lon_deg, height_m
+    NN_<camera>_Position<N>.csv   the POS logger's 1 minute: lat_deg, lon_deg, height_m
                            (ellipsoidal, METRES), roll_deg, pitch_deg, heading_deg ... used as
                            they are (Derek); the date comes from the log, not the folder name
     CAPTURE_*.json         Capture's log with the position's rating: NOT PASSED is left out

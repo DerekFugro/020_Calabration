@@ -24,7 +24,7 @@ def test_lines_and_the_real_app_command():
     assert pos_link.parse_line("garbage") is None and pos_link.parse_line("[1]") is None
     argv = pos_link.app_argv(r"E:\no_such_folder", "F:\\")
     assert argv[0].endswith(r".venv\Scripts\pythonw.exe") and argv[1:] == ["app.py", "--surveyor", "--out", "F:\\"]
-    assert pos_link.MARK_SECONDS == 120 and pos_link.NEED_PROTOCOL == 2
+    assert pos_link.MARK_SECONDS == 60 and pos_link.NEED_PROTOCOL == 2
 
 
 def test_a_position_marked_into_its_folder(tmp_path):

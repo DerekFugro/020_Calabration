@@ -287,8 +287,8 @@ Not done yet: "no signal" before opening.
   `docs/Comunication4OtherApps.md`). At each position the crew clicks **Save image**:
   Capture makes `<site>\<camera>\PositionN\`, saves the photo there, and sends the POS
   logger a `mark` **with that folder**, so the POS CSV is written into the same folder.
-- The POS logs **2 minutes** per position (the van stays parked). Derek 2026-12-02: 5 minutes
-  was too long; 2 is good.
+- The POS logs **1 minute** per position (the van stays parked). Derek: 5 minutes was too long,
+  then 2 (2026-12-02), then 1 minute (2026-12-08).
 - Old School uses the **POS logger's values as they are** (position, heading, roll, pitch).
 
 ### Folder layout
@@ -326,7 +326,7 @@ Not done yet: "no signal" before opening.
    opened: the mark CSV, `marks.csv` (full path) and one `.000` in `SurveyorPOS_<date time>`.
 3. **Capture, Old School mode** (`--old-school <site folder>`): same window and camera bar,
    one camera picked; the POS light (green / orange / red + the POS app's message) shown
-   big; **Save image** only when `ok_to_collect` is true; after Save, a 2-minute countdown
+   big; **Save image** only when `ok_to_collect` is true; after Save, a 1-minute countdown
    ("Keep the van parked") until `mark_done`; then the position's rating (below) and
    "Move to the next position" or "Redo this position". The next
    free `PositionN` is found from the folder (a redo never overwrites).
@@ -368,14 +368,14 @@ Not done yet: "no signal" before opening.
   `--out` is that folder.
 - **Photos per position:** a few (e.g. 5, 1 s apart), **all kept**; the calibration app
   uses the sharpest one. `oldschool.py` must pick among several photos (it takes the first today).
-- **During the 2 minutes:** wait. Save image is off until the POS CSV is done; one camera
+- **During the logging (1 minute):** wait. Save image is off until the POS CSV is done; one camera
   per position.
 - **POS goes orange / red:** each position is **rated** (images and POS data), not just kept
   or dropped. Rating rules: below, to confirm with Derek.
 
 ### Position rating (agreed 2026-11-15; exact limits set on the first real van run)
-Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the app:
-- **POS:** PASS if the light stayed green the whole 2 minutes (full navigation, 5+
+Shown when the logging ends, one line, PASS / NOT PASSED like the rest of the app:
+- **POS:** PASS if the light stayed green the whole minute (full navigation, 5+
   satellites, position RMS < 1 m) and the van did not move (roll / pitch / heading spread
   small). Otherwise NOT PASSED: "POS lost accuracy" or "the van moved".
 - **Photos:** PASS if at least one photo is sharp and has a picture (not the card's
@@ -429,7 +429,7 @@ Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the a
       cleanly (45.3 min, 50 a second, no gaps); every position CSV in its recording; all 45 photos
       1920 x 1080, taken while logging. Results: `E:\DP\SurveyorTest_OldSchool\FullTest_20261129_155907\`.
       The POS sat orange "Fine alignment" first; restarting the PCS fixed it.
-- [ ] On a van, the full test with today's settings: 2 minutes, 5 to 7 positions per camera, ROW
+- [ ] On a van, the full test with today's settings: 1 minute, 5 to 7 positions per camera, ROW
       first, Finish collection at the end (Derek, when ready).
   Derek 2026-11-29: at least 5 positions per camera, up to 7; the crew picks ROW, does all its
   positions, then the next camera. They align one camera at a time and may take a long while

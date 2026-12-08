@@ -1,9 +1,9 @@
 """oldschool_panel.py - Capture's Old School panel (Phase 8): the POS light, Save image, the
-2-minute wait and each position's rating.  The window owns the camera and saves the photos.
+1-minute wait and each position's rating.  The window owns the camera and saves the photos.
 
 One position (Derek, 2026-11-15):
   1. Save image (only when the camera is live and the POS light is green)
-  2. make <site>\\<camera>\\Position<N>, ask the POS logger to log 2 minutes into it (mark)
+  2. make <site>\\<camera>\\Position<N>, ask the POS logger to log 1 minute into it (mark)
   3. the window takes a few photos into the same folder (want_photos -> photos_done)
   4. "Keep the van parked" countdown until the POS logger says the mark is done
   5. the rating: PASS / NOT PASSED + why; NOT PASSED says "Redo this position"

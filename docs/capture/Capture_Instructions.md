@@ -168,7 +168,7 @@ straight into the tabs:
   1. **Collect lens photos** → starts SurveyorCapture (separate program).
   2. **Calibrate lens** → main window on Load Intrinsic.
   3. **Collect Old School photos** → SurveyorCapture in Old School mode (Phase 8,
-     `docs/capture/Capture_Phase.md`): POS light, Save image, 2-minute wait, rating.
+     `docs/capture/Capture_Phase.md`): POS light, Save image, 1-minute wait, rating.
      When every camera is done, **Finish collection** asks (positions passed per camera)
      and closes Capture, which stops the POS recording cleanly.
   4. **Camera position** → main window on Load Extrinsic. Pick the site folder and the

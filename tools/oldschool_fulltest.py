@@ -33,7 +33,7 @@ def main() -> int:
     ap.add_argument("--out", default=r"E:\DP\SurveyorTest_OldSchool")
     ap.add_argument("--van", default="ARAN59")
     ap.add_argument("--positions", type=int, default=5)
-    ap.add_argument("--seconds", type=float, default=120.0)
+    ap.add_argument("--seconds", type=float, default=60.0)
     ap.add_argument("--cameras", default="", help="comma list; default all usable")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT))
