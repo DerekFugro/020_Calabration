@@ -404,6 +404,16 @@ Shown when the logging ends, one line, PASS / NOT PASSED like the rest of the ap
   from the list. The van database still checks the serial (green tick or warning).
 - The **lens** is still picked by the user (or this session's Load Intrinsic result); the lens
   check compares its camera, serial, photo size and date with the bar.
+- **PPK state per position** (Derek, 2026-12-08): after the POS app's post-processing a position
+  folder holds the real-time CSV as `.csv.old`, a new post-processed `.csv` (only latitude,
+  longitude, height change) and `<name>_PPK_report.html`. Load Extrinsic reads the new `.csv` and
+  shows "PPK fixed 99%", "PPK float (34% fixed, about 39 cm)", "PPK done (no report)" or
+  "real-time POS (not post-processed)" per position; the camera line and the camera list give the
+  counts of the positions used ("⚠ PPK: 2 fixed, 3 float"); results and the report keep it
+  (`pos_ppk`, "POS position" column). The POS app writes `PPK_Output\` (not `PPK\`) and, on
+  `F:\ExtrinsicAran59_20261202_150301`, no `ppk_status.json`, so the app goes by the files beside
+  each CSV. That example: 2 of 6 ROW positions fixed; Position 5 is "90% (float)" though the POS
+  app's notes say 90%+ is fixed.
 - **Next camera...** (top right, when the folder holds several cameras) opens the list again,
   starting at the next camera not saved; it asks first if a solved result is not saved.
 - Checked 2026-12-08: real calibration app + ARAN59 van database on a copy of the 2026-11-29

@@ -15,6 +15,12 @@ ExtrinsicAran<XX>_<date time>/<camera>/Position<N>/
                            they are (Derek); the date comes from the log, not the folder name
     CAPTURE_*.json         Capture's log with the position's rating: NOT PASSED is left out
 
+After the POS app's post-processing (PPK) a position folder also holds
+    NN_<camera>_Position<N>.csv.old         the real-time CSV, kept; the .csv is post-processed
+    NN_<camera>_Position<N>_PPK_report.html  "Fixed during this stop 99% (fixed)" / "34% (float)"
+Only latitude, longitude and height change; roll, pitch, heading stay real-time.  Each setup's
+`ppk` says which it is (Derek, 2026-12-08: show it in Load Extrinsic).
+
 Setups in folders named DO NOT USE, Bad, or with "(do not use)" are skipped.
 """
 
@@ -66,6 +72,7 @@ class Setup:
     capture_camera: str = ""        # camera and serial from Capture's log ('' for old ARAN folders)
     capture_serial: str = ""
     capture_van: str = ""
+    ppk: dict = field(default_factory=dict)   # ppk_state() of the POS CSV; {} for ARAN csvs
 
 
 @dataclass
@@ -203,10 +210,69 @@ def _setup(folder: str) -> Setup:
         v = read_van_pose(c)
         if v is not None:
             s.pose_csv, s.van = c, v
+            if getattr(v, "source", "") == "pos":
+                s.ppk = ppk_state(c)
             break
     if s.van is None:
         s.problems.append("no van pose (ReviewData / Processed csv)")
     return s
+
+
+_PPK_FIXED_RE = re.compile(r"Fixed during this stop\s*</th>\s*<td>\s*(\d+(?:\.\d+)?)\s*%\s*\((fixed|float)\)", re.I)
+_PPK_ACC_RE = re.compile(r"Realistic accuracy[^<]*</th>\s*<td>\s*(\d+(?:\.\d+)?)\s*cm horizontal", re.I)
+
+
+def ppk_state(csv_path: str) -> dict:
+    """Was this POS mark CSV post-processed?  From the POS app's files beside it:
+    {"state": "fixed" | "float" | "processed" (no report) | "realtime", "fixed_pct", "acc_cm"}."""
+    if not csv_path:
+        return {}
+    if not os.path.isfile(csv_path + ".old"):
+        return {"state": "realtime"}
+    out = {"state": "processed"}
+    rep = os.path.splitext(csv_path)[0] + "_PPK_report.html"
+    try:
+        with open(rep, encoding="utf-8", errors="replace") as fh:
+            txt = fh.read()
+    except OSError:
+        return out
+    m = _PPK_FIXED_RE.search(txt)
+    if m:
+        out.update(state=m.group(2).lower(), fixed_pct=float(m.group(1)))
+    a = _PPK_ACC_RE.search(txt)
+    if a:
+        out["acc_cm"] = float(a.group(1))
+    return out
+
+
+def ppk_text(ppk: dict) -> str:
+    """Short words for one position: 'PPK fixed 99%', 'PPK float (34% fixed, about 39 cm)', ..."""
+    st = (ppk or {}).get("state", "")
+    if st == "fixed":
+        return f"PPK fixed {ppk.get('fixed_pct', 0):.0f}%"
+    if st == "float":
+        acc = f", about {ppk['acc_cm']:.0f} cm" if ppk.get("acc_cm") is not None else ""
+        return f"PPK float ({ppk.get('fixed_pct', 0):.0f}% fixed{acc})"
+    if st == "processed":
+        return "PPK done (no report)"
+    if st == "realtime":
+        return "real-time POS (not post-processed)"
+    return ""
+
+
+def ppk_summary(setups) -> str:
+    """For a camera: '' (no POS data), 'POS: real-time only (not post-processed)', or the counts
+    of the positions the solve uses, e.g. 'PPK: 2 fixed, 3 float'."""
+    used = [s for s in setups if s.ppk and not getattr(s, "left_out", "")]
+    if not used:
+        return ""
+    n = {k: sum(1 for s in used if s.ppk.get("state") == k) for k in ("fixed", "float", "processed", "realtime")}
+    if n["realtime"] == len(used):
+        return "POS: real-time only (not post-processed)"
+    parts = [f"{n['fixed']} fixed"] + ([f"{n['float']} float"] if n["float"] else []) \
+        + ([f"{n['processed']} with no report"] if n["processed"] else []) \
+        + ([f"{n['realtime']} real-time only"] if n["realtime"] else [])
+    return "PPK: " + ", ".join(parts)
 
 
 def scan_old_school(root: str) -> list[CameraSetups]:

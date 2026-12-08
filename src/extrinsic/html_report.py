@@ -18,6 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from src.extrinsic.oldschool import ppk_text
 from src.extrinsic.run import MAX_LOO_MM, MIN_SETUPS, MIN_TARGETS
 
 OK, BAD, WARN = "ok", "bad", "warn"
@@ -198,6 +199,7 @@ def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, o
         rows.append(f'<tr><td>{e(s.setup.name)}</td><td><span class="tag {st}">{"USED" if s.passed else "DROPPED"}</span></td>'
                     f'<td>{sol.n_points if sol else 0}</td><td>{f"{sol.loo_rms_mm:.1f}" if sol else "-"}</td>'
                     f'<td>{getattr(s, "ground_targets", 0)}{" &#10003;" if getattr(s, "counts_for_height", False) else ""}</td>'
+                    f'<td>{e(ppk_text(getattr(s.setup, "ppk", {})) or "-")}</td>'
                     f'<td class="why">{e(why)}</td></tr>')
         img = overlays.get(s.setup.name)
         if img is not None:
@@ -215,7 +217,7 @@ def write_html(cam, site, data: dict, path: Path, serial: str, intrinsic=None, o
 <div class="card"><h2>Checks</h2>{ck_html}</div>
 <div class="card"><h2>Result</h2><table>{num_html}</table></div>
 {cal_html}
-<div class="card"><h2>Setups</h2><table><tr><th>Setup</th><th></th><th>Targets</th><th>Miss mm</th><th>Tennis balls (&#10003; = used for height)</th><th>Why dropped</th></tr>{''.join(rows)}</table></div>
+<div class="card"><h2>Setups</h2><table><tr><th>Setup</th><th></th><th>Targets</th><th>Miss mm</th><th>Tennis balls (&#10003; = used for height)</th><th>POS position</th><th>Why dropped</th></tr>{''.join(rows)}</table></div>
 <div class="card"><h2>Photos</h2><p style="margin:0 0 10px;color:var(--muted);font-size:13px">Green = target found and used (number, miss in mm). Red = found but left out. Orange = should be there but not found. Click a photo to enlarge; click again to zoom.</p><div class="grid">{''.join(cards) or 'No photos.'}</div></div>
 {_details_card(data)}
 <div class="foot">Made by SurveyorCalibration. Folder: {e(str(cam.folder))}</div>

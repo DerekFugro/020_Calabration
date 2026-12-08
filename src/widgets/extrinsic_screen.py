@@ -213,9 +213,11 @@ class ExtrinsicScreen(QWidget):
         self._folder_cam = self._cs.camera
         self._camera_text()
         for s in self._cs.setups:
+            from src.extrinsic.oldschool import ppk_text
             note = ("(left out: NOT PASSED)" if getattr(s, "left_out", "")
                     else "(no van pose)" if s.van is None else "")
-            self.setups.addItem(f"{s.name}  {note}")
+            p = ppk_text(getattr(s, "ppk", {}))
+            self.setups.addItem(f"{s.name}  {note}" + (f"  ·  {p}" if p else ""))
         self.refresh_lens()
         self._lens_checks()
         self.status.emit(f"{self._cs.camera}: {len(self._cs.setups)} setups.")
@@ -231,6 +233,10 @@ class ExtrinsicScreen(QWidget):
         n = len(cs.setups)
         out = sum(1 for s in cs.setups if getattr(s, "left_out", ""))
         txt = f"{name}  -  {n} position{'s' if n != 1 else ''}" + (f", {out} NOT PASSED" if out else "")
+        from src.extrinsic.oldschool import ppk_summary
+        ppk = ppk_summary(cs.setups)
+        if ppk:
+            txt += f"  -  {ppk}"
         done = ExtrinsicScreen._saved_text(cs)
         return txt + (f"  -  {done}" if done else "")
 
@@ -425,6 +431,11 @@ class ExtrinsicScreen(QWidget):
             if self._folder_cam and cam and self._folder_cam != cam:
                 txt += f"   ·   the folder says {self._folder_cam}"
             txt += f"   ·   {len(self._cs.setups)} setups"
+            from src.extrinsic.oldschool import ppk_summary
+            ppk = ppk_summary(self._cs.setups)
+            if ppk:
+                warn = "real-time" in ppk or "float" in ppk
+                txt += f"   ·   {'⚠ ' if warn else ''}{ppk}"
             van = self._cs.van_from_files()
             if van and van.upper() == self.bar.van.upper() and self._van_from:
                 txt += f"   ·   van {van} (from {self._van_from})"
@@ -565,7 +576,9 @@ class ExtrinsicScreen(QWidget):
             else:
                 main = [p for p in sr.problems if not p.startswith("target ")]
                 why = main[0] if main else "not used"
-            self.setups.addItem(f"{'✓' if sr.passed else '✗'} {sr.setup.name}  {why}")
+            from src.extrinsic.oldschool import ppk_text
+            p = ppk_text(getattr(sr.setup, "ppk", {}))
+            self.setups.addItem(f"{'✓' if sr.passed else '✗'} {sr.setup.name}  {why}" + (f"  ·  {p}" if p else ""))
         self.details.setPlainText("\n".join([res.headline] + [f"  - {x}" for x in res.reasons]
                                             + [f"  ! {x}" for x in res.warnings]))
         self.status.emit(res.headline)
@@ -598,6 +611,11 @@ class ExtrinsicScreen(QWidget):
                 L.append(f"Van (POS logger, {v.rows} readings): heading {v.heading:.2f} (true), pitch {v.pitch:.2f}, "
                          f"roll {v.roll:.2f}; roll / pitch moved {v.spread_deg:.2f} deg while parked, heading "
                          f"wandered {v.heading_spread_deg:.2f} deg (average over the logging used).")
+                from src.extrinsic.oldschool import ppk_text
+                p = ppk_text(getattr(sr.setup, "ppk", {}))
+                if p:
+                    L.append(f"Position: {p}" + ("; latitude, longitude and height post-processed, roll / pitch / "
+                                                 "heading real-time." if p.startswith("PPK") else "."))
             else:
                 L.append(f"Van: heading {v.heading:.2f} (true), pitch {v.pitch:.2f}, roll {v.roll:.2f}, GPS {v.gps_status}, "
                          f"moved {v.spread_deg:.2f} deg while parked.")

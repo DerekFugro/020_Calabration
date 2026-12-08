@@ -161,3 +161,52 @@ def test_list_says_saved_and_next_camera_starts_at_the_next_one(app, tmp_path, m
     assert items[start].startswith("ForwardRight")             # only ForwardRight is not saved
     assert ex._cs.camera == "ForwardRight" and w.bar.camera == "ForwardRight"   # picked from the list: no question
     w.close()
+
+
+_POS_HEAD = "time1_s,lat_deg,lon_deg,height_m,roll_deg,pitch_deg,heading_deg,speed_mps\n"
+
+
+def _pos_position(folder, n, ppk=None):
+    """A Capture position with a POS CSV; ppk = None (real-time), 'fixed'/'float' (+ report), 'noreport'."""
+    _position(folder, "ROW", "103032")
+    (folder / "01_pos.csv").unlink()
+    csv = folder / f"0{n}_ROW_Position{n}.csv"
+    csv.write_text(_POS_HEAD + "".join(f"{i},37.6,-77.5,28.4,0.1,0.2,68.0,0\n" for i in range(5)))
+    if ppk:
+        (folder / (csv.name + ".old")).write_text(csv.read_text())
+    if ppk in ("fixed", "float"):
+        pct = 99 if ppk == "fixed" else 34
+        (folder / f"0{n}_ROW_Position{n}_PPK_report.html").write_text(
+            f"<table><tr><th>Fixed during this stop</th><td>{pct}% ({ppk})</td></tr>"
+            "<tr><th>Realistic accuracy (95%)</th><td>39 cm horizontal, 41 cm vertical (whole session)</td></tr></table>")
+
+
+def test_ppk_state_per_position(tmp_path):
+    """Derek 2026-12-08: show which positions were post-processed (the POS app keeps the
+    real-time CSV as .csv.old and writes <name>_PPK_report.html)."""
+    from src.extrinsic.oldschool import ppk_summary, ppk_text, scan_old_school
+    cam = tmp_path / "ExtrinsicAran59_20261202_150301" / "ROW"
+    for n, kind in ((1, "fixed"), (2, "float"), (3, "noreport"), (4, None)):
+        _pos_position(cam / f"Position{n}", n, kind)
+    s = {x.name: x for x in scan_old_school(str(cam.parent))[0].setups}
+    assert s["Position1"].pose_csv.endswith(".csv")                         # never the .csv.old
+    assert ppk_text(s["Position1"].ppk) == "PPK fixed 99%"
+    assert ppk_text(s["Position2"].ppk) == "PPK float (34% fixed, about 39 cm)"
+    assert ppk_text(s["Position3"].ppk) == "PPK done (no report)"
+    assert ppk_text(s["Position4"].ppk) == "real-time POS (not post-processed)"
+    assert ppk_summary(s.values()) == "PPK: 1 fixed, 1 float, 1 with no report, 1 real-time only"
+    assert ppk_summary([s["Position4"]]) == "POS: real-time only (not post-processed)"
+    s["Position2"].left_out = "rated NOT PASSED when collected (the van moved)"
+    assert "float" not in ppk_summary(s.values())                           # left-out positions not counted
+
+
+def test_ppk_shown_on_the_screen(app, tmp_path):
+    cam = tmp_path / "ExtrinsicAran59_20261202_150301" / "ROW"
+    _pos_position(cam / "Position1", 1, "fixed")
+    _pos_position(cam / "Position2", 2, "float")
+    w = _window(); ex = w.extrinsic
+    ex.folder.setText(str(cam)); ex._load_folder(); app.processEvents()
+    items = [ex.setups.item(i).text() for i in range(ex.setups.count())]
+    assert "PPK fixed 99%" in items[0] and "PPK float (34% fixed, about 39 cm)" in items[1]
+    assert "⚠ PPK: 1 fixed, 1 float" in ex.camera_lbl.text()
+    w.close()
