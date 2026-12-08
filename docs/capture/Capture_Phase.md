@@ -275,7 +275,7 @@ once); Auto grab looks only at new frames; Timer default 1 s. ARAN59: all three 
 1920 x 1080i at 29.97 frames/s; board/channel from the DLL = the "BB-C" in the input name.
 Not done yet: "no signal" before opening.
 
-## Phase 8 — Extrinsic (Old School) collection (built 2026-11-15; full real test to do)
+## Phase 8 — Extrinsic (Old School) collection (built 2026-11-15; van test 2026-11-29; site test to do)
 **Complexity:** Complex — two programs (Surveyor Capture + the POS logger,
 `E:\DP\POSProcessor`, repo `DerekFugro/POSProcessing`).
 
@@ -383,6 +383,33 @@ Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the a
   flat view, e.g. ARAN59 RearLeft 2026-11-29), or "the camera sent no picture" (no signal only).
 - NOT PASSED → "Redo this position"; the folder is kept, its rating saved in the log, and
   the solve skips it.
+- **No "targets in view" check** (tried 2026-12-07, shelved by Derek): the target finders mark
+  every dark round blob and leave the sorting to the solve, so a plain count gave 46-64 on the
+  shop yard (no targets) and 20-180 on real site walls. If it comes back: a disc-with-white-cross
+  shape test, warning only (marked photos: `E:\DP\SurveyorTest_OldSchool\TargetCountCheck\`).
+
+### Crew and office flow (Derek, 2026-12-07 / 08)
+- **Capture:** the crew picks ROW, does its 5 to 7 positions, then the next camera (pick it in
+  the camera list; no closing in between, or a new site folder and POS recording start).
+  When all cameras are done, **Finish collection** (under Save image, off while a position
+  logs) asks with the positions passed per camera, warns when a camera has fewer than 5, then
+  closes Capture, which stops the POS recording cleanly (`bye`). Closing the window still works
+  the same way.
+- **Camera position (Load Extrinsic):** pick the whole `ExtrinsicAran<XX>_<date time>` folder
+  and choose the camera from a list ("ROW - 5 positions", "RearLeft - 3 positions, 3 NOT
+  PASSED", "saved 2026-12-08 14:03, PASS" once saved). A camera's own folder still works.
+- The **van, camera and serial** in the top bar come from Capture's log (`CAPTURE_*.json`); the
+  van from the folder name for old ARAN folders, and only into an empty van box. If the bar
+  shows another camera, the app asks which is right, except when the camera was just picked
+  from the list. The van database still checks the serial (green tick or warning).
+- The **lens** is still picked by the user (or this session's Load Intrinsic result); the lens
+  check compares its camera, serial, photo size and date with the bar.
+- **Next camera...** (top right, when the folder holds several cameras) opens the list again,
+  starting at the next camera not saved; it asks first if a solved result is not saved.
+- Checked 2026-12-08: real calibration app + ARAN59 van database on a copy of the 2026-11-29
+  van-test folder; Capture with a stand-in camera and POS app
+  (`E:\DP\SurveyorTest_OldSchool\Cleanup_20261208_151501\screens\`). Not yet: the "saved"
+  label after a real save, Finish with the van's real cameras and POS.
 
 ### Done when
 - [x] POS app: `mark` with a folder writes the CSV there (tests + a real POS run; POS app's
@@ -396,7 +423,14 @@ Shown when the 2 minutes end, one line, PASS / NOT PASSED like the rest of the a
       second, no gaps, groups 1/2/3, lever arms; each position CSV 15 000/15 000 readings,
       the same as the recording; 5/5 photos open, 1920 x 1080, taken within 1 s of the mark.
 - [x] Closing Capture stops the POS logger cleanly (`bye`, exit 0, not killed).
-- [ ] On a van, the full test: several cameras, 5 to 7 positions each, ROW first (Derek, when ready).
+- [x] Van test on ARAN59, parked (`tools/oldschool_fulltest.py`, 2026-11-29, settings then:
+      3 positions, 5 minutes): ForwardRight 3/3 PASS, ROW 3/3 PASS, RearLeft 3 NOT PASSED (its view
+      is a flat grey surface: contrast 7.4); closing mid-position asks first; POS recording closed
+      cleanly (45.3 min, 50 a second, no gaps); every position CSV in its recording; all 45 photos
+      1920 x 1080, taken while logging. Results: `E:\DP\SurveyorTest_OldSchool\FullTest_20261129_155907\`.
+      The POS sat orange "Fine alignment" first; restarting the PCS fixed it.
+- [ ] On a van, the full test with today's settings: 2 minutes, 5 to 7 positions per camera, ROW
+      first, Finish collection at the end (Derek, when ready).
   Derek 2026-11-29: at least 5 positions per camera, up to 7; the crew picks ROW, does all its
   positions, then the next camera. They align one camera at a time and may take a long while
   between positions: Capture waits for their Save image (no time limit).

@@ -18,6 +18,11 @@ Capture's Old School mode + Camera position reading its folders. Checked: the wh
 on a made-up day (`tools/oldschool_dryrun.py`), and real 5-minute positions on ARAN59 (ROW +
 installed POS app) with all photos and POS data there (`tools/oldschool_pos_check.py`).
 Not yet: a full real test (several cameras and positions at a surveyed site).
+State (2026-12-08): Old School van test on ARAN59 parked (2026-11-29, 3 cameras); since then
+2 minutes per position, 5 to 7 positions per camera, ARAN check before any camera / POS,
+"too plain to use" rating words, Finish collection in Capture, and Load Extrinsic takes the
+whole site folder (camera list, van / camera / serial from Capture's log, Next camera).
+Details: `Capture_Phase.md` Phase 8. Not yet: a van run with these settings, a site solve.
 
 ## How to read this project
 - Calibration app (existing, working): `main.py`, `cli.py`, `src/` (detector,
