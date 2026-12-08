@@ -109,3 +109,55 @@ def test_old_aran_folder_leaves_the_bar_alone(app, tmp_path):
     ex.folder.setText(str(tmp_path / "Old School")); ex._load_folder()
     assert ex._cs is not None and w.bar.camera == ""
     w.close()
+
+
+def test_van_comes_from_the_files(app, tmp_path, monkeypatch):
+    """Derek 2026-12-08: the van from Capture's log; old folders only fill an empty van box."""
+    from src.extrinsic.oldschool import scan_old_school
+    site = _site(tmp_path)
+    for p in site.rglob("CAPTURE_*.json"):
+        d = json.loads(p.read_text(encoding="utf-8")); d["van"] = "ARAN59"; p.write_text(json.dumps(d), encoding="utf-8")
+    assert scan_old_school(str(site / "ROW"))[0].van_from_files() == "ARAN59"
+    w = _window(); ex = w.extrinsic
+    w.bar.van_edit.setText("ARAN12")
+    ex.folder.setText(str(site / "ROW")); ex._load_folder(); app.processEvents()
+    assert w.bar.van == "ARAN59" and w.bar.camera == "ROW" and ex._cs is not None
+    assert "van ARAN59 (from Capture's log)" in ex.camera_lbl.text()
+    w.close()
+    old = tmp_path / "ARAN62_2026-04-04" / "Old School"
+    _position(old / "ROW" / "20260404.084356")
+    w = _window(); ex = w.extrinsic
+    w.bar.van_edit.setText("ARAN12")
+    ex.folder.setText(str(old)); ex._load_folder()
+    assert w.bar.van == "ARAN12" and "the folder says van ARAN62" in ex.camera_lbl.text()
+    w.close()
+
+
+def test_list_says_saved_and_next_camera_starts_at_the_next_one(app, tmp_path, monkeypatch):
+    site = _site(tmp_path)
+    saved = site / "ROW" / "ARAN59_ROW_103032_Extrinsic_20261208_140300"
+    saved.mkdir()
+    import src.superseded as sup
+    monkeypatch.setattr(sup, "extrinsic_results",
+                        lambda folder: [saved] if os.path.basename(str(folder)) == "ROW" else [])
+    from src.widgets.extrinsic_screen import ExtrinsicScreen
+    monkeypatch.setattr(ExtrinsicScreen, "_saved_data", staticmethod(lambda f: ({"grade": {"passed": True}}, None)))
+    w = _window(); ex = w.extrinsic
+    seen = []
+
+    def pick(_parent, _title, _label, items, start, _editable):
+        seen.append((list(items), start))
+        return items[start], True
+    monkeypatch.setattr("PySide6.QtWidgets.QInputDialog.getItem", pick)
+    ex.folder.setText(str(site)); ex._load_folder(); app.processEvents()
+    items, start = seen[0]
+    row = next(i for i in items if i.startswith("ROW"))
+    assert "saved 2026-12-08 14:03, PASS" in row
+    assert not ex.next_btn.isHidden() and ex.next_btn.isEnabled()
+    ex._cs = next(c for c in __import__("src.extrinsic.oldschool", fromlist=["x"]).scan_old_school(str(site))
+                  if c.camera == "ForwardRight")
+    ex._next_camera(); app.processEvents()                     # after ForwardRight: ROW is saved, so back round
+    items, start = seen[-1]
+    assert items[start].startswith("ForwardRight")             # only ForwardRight is not saved
+    assert ex._cs.camera == "ForwardRight" and w.bar.camera == "ForwardRight"   # picked from the list: no question
+    w.close()

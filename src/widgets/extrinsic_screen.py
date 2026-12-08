@@ -12,7 +12,10 @@ loading it twice.  The lens and the Old School folder are checked against the ba
 the solve (lens check), and where the camera points after it.  Warnings only, never a stop.
 Changing the camera in the bar clears this tab (new_camera).
 A folder Capture made fills the bar's camera and serial from Capture's logs (Derek, 2026-12-07);
-if the bar already shows another camera, the crew is asked which one is right.
+if the bar already shows another camera, the crew is asked which one is right (not when the camera
+was just picked from the list).  The van comes from the files too (Derek, 2026-12-08): Capture's
+log, else the folder names.  The camera list says which cameras were solved and saved, and
+Next camera opens it again on the same site folder.
 
 Buttons (View photos, Solve, Save all formats, Open report) sit in the top bar row, shown
 only on this tab (self.actions; Derek, 2026-11-11).  A camera folder that was solved and
@@ -77,6 +80,8 @@ class ExtrinsicScreen(QWidget):
         self._folder_cam = ""      # camera in the Old School folder name
         self._filling = False      # the bar is being set from Capture's log (new_camera keeps the folder)
         self._from_capture = ("", "")   # (camera, serial) Capture's logs gave for the folder on screen
+        self._van_from = ""        # where the bar's van came from, when this tab set it
+        self._site_cams = 0        # cameras in the folder picked (more than 1: Next camera)
         self._loaded = None        # (saved result folder, its saved data) when showing saved results
         self._report = None        # the report (REPORT.html) of the result on screen, once saved
         self._saved = False        # the solved result on screen was saved
@@ -103,10 +108,13 @@ class ExtrinsicScreen(QWidget):
         self.report_btn = QPushButton("Open report")
         self.report_btn.setToolTip("The report of the result on screen (after Save, or an earlier saved result)")
         self.report_btn.clicked.connect(self._open_report)
+        self.next_btn = QPushButton("Next camera...")
+        self.next_btn.setToolTip("Pick another camera from the same site folder")
+        self.next_btn.clicked.connect(self._next_camera)
         # These buttons live in the top bar row (app_window puts self.actions there).
         self.actions = QWidget()
         al = QHBoxLayout(self.actions); al.setContentsMargins(0, 0, 0, 0)
-        for b in (self.view_btn, self.solve_btn, self.save_btn, self.report_btn):
+        for b in (self.view_btn, self.solve_btn, self.save_btn, self.report_btn, self.next_btn):
             al.addWidget(b)
 
         box = QGroupBox("Camera")
@@ -181,7 +189,8 @@ class ExtrinsicScreen(QWidget):
         if d:
             self.folder.setText(d); self._load_folder()
 
-    def _load_folder(self):
+    def _load_folder(self, after: str = ""):
+        """after: the camera just done (Next camera): the list starts at the next one not saved."""
         from src.extrinsic.oldschool import scan_old_school
         root = self.folder.text().strip()
         self._cs, self._res, self._folder_cam = None, None, ""
@@ -193,10 +202,12 @@ class ExtrinsicScreen(QWidget):
         if not cams:
             QMessageBox.warning(self, "Folder", "No Old School setups here (a photo and the van's csv per setup)."); \
                 self._buttons(); return
-        cs = cams[0] if len(cams) == 1 else self._choose_camera(cams)
+        self._site_cams = len(cams)
+        picked = len(cams) > 1
+        cs = cams[0] if not picked else self._choose_camera(cams, after)
         if cs is None:
             self.status.emit("No camera picked."); self._buttons(); return
-        self._fill_bar(cs)
+        self._fill_bar(cs, picked=picked)
         self.folder.setText(root)
         self._cs = cs
         self._folder_cam = self._cs.camera
@@ -219,13 +230,34 @@ class ExtrinsicScreen(QWidget):
             name += f"  ({cs.folder})"
         n = len(cs.setups)
         out = sum(1 for s in cs.setups if getattr(s, "left_out", ""))
-        return f"{name}  -  {n} position{'s' if n != 1 else ''}" + (f", {out} NOT PASSED" if out else "")
+        txt = f"{name}  -  {n} position{'s' if n != 1 else ''}" + (f", {out} NOT PASSED" if out else "")
+        done = ExtrinsicScreen._saved_text(cs)
+        return txt + (f"  -  {done}" if done else "")
 
-    def _choose_camera(self, cams):
-        """The folder holds several cameras: pick one from a list (the bar's camera first).  None = cancelled."""
+    @staticmethod
+    def _saved_text(cs) -> str:
+        """'saved 2026-12-08 14:03, PASS' for a camera folder solved and saved before, else ''."""
+        from src.result_names import folder_time
+        from src.superseded import extrinsic_results
+        saved = extrinsic_results(cs.folder)
+        if not saved:
+            return ""
+        data, _ = ExtrinsicScreen._saved_data(saved[-1])
+        t = folder_time(saved[-1].name)
+        g = (data or {}).get("grade") or {}
+        verdict = ("PASS" if g.get("passed") else "NOT PASSED") if data else "files can't be read"
+        return f"saved {t:%Y-%m-%d %H:%M}, {verdict}" if t else f"saved, {verdict}"
+
+    def _choose_camera(self, cams, after: str = ""):
+        """The folder holds several cameras: pick one from a list.  None = cancelled.
+        The list starts at the bar's camera, or (Next camera) at the next camera not saved yet."""
         from PySide6.QtWidgets import QInputDialog
         labels = [self._camera_label(c, cams) for c in cams]
         start = next((i for i, c in enumerate(cams) if self.bar.camera and c.camera == self.bar.camera), 0)
+        if after:
+            i0 = next((i for i, c in enumerate(cams) if c.camera == after), -1)
+            order = list(range(i0 + 1, len(cams))) + list(range(0, i0 + 1))
+            start = next((i for i in order if "  -  saved" not in labels[i]), order[0] if order else 0)
         text, ok = QInputDialog.getItem(self, "Which camera?", "This folder holds more than one camera. "
                                         "Pick the one to solve:", labels, start, False)
         return cams[labels.index(text)] if ok and text in labels else None
@@ -245,22 +277,38 @@ class ExtrinsicScreen(QWidget):
         box.exec()
         return box.clickedButton() is use
 
-    def _fill_bar(self, cs) -> None:
-        """Our own Old School data knows its camera and serial: put them in the bar.  Old ARAN
-        folders (no Capture log) leave the bar as it is."""
+    def _fill_bar(self, cs, picked: bool = False) -> None:
+        """Our own Old School data knows its van, camera and serial: put them in the bar.
+        Old ARAN folders (no Capture log) leave the camera as it is; their van fills an empty bar.
+        picked: the camera was just chosen from the list, so no 'which camera?' question."""
         cam, ser = cs.from_capture()
+        van = cs.van_from_files()
         self._from_capture = (cam, ser)
-        if not cam:
+        self._van_from = ""
+        set_van = bool(van) and van.upper() != self.bar.van.upper() and (bool(cam) or not self.bar.van)
+        if not cam and not set_van:
             return
         bar_cam = self.bar.camera
-        if bar_cam == cam and (not ser or self.bar.serial == ser):
-            return
-        if bar_cam and bar_cam != cam and not self._ask_switch(bar_cam, self.bar.serial, cam, ser):
+        if cam and bar_cam and bar_cam != cam and not picked \
+                and not self._ask_switch(bar_cam, self.bar.serial, cam, ser):
             self._from_capture = ("", "")
+            cam = ""
+            if not set_van:
+                return
+        same = not cam or (bar_cam == cam and (not ser or self.bar.serial == ser))
+        if same and not set_van:
             return
         self._filling = True
+        ok = True
         try:
-            ok = self.bar.select_camera(cam, ser)
+            if set_van:
+                keep = self.bar.camera, self.bar.serial
+                self.bar.van_edit.setText(van)               # the van database is looked up again
+                self._van_from = "Capture's log" if any(s.capture_van for s in cs.setups) else "the folder name"
+                if not cam and keep[0]:
+                    self.bar.select_camera(*keep)
+            if cam:
+                ok = self.bar.select_camera(cam, ser)
         finally:
             self._filling = False
         if not ok:
@@ -376,7 +424,14 @@ class ExtrinsicScreen(QWidget):
                 txt += f"   ·   folder {os.path.basename(self._cs.folder)}"
             if self._folder_cam and cam and self._folder_cam != cam:
                 txt += f"   ·   the folder says {self._folder_cam}"
-            txt += f"   ·   {len(self._cs.setups)} setups" + (f"   ·   {self._cs.van}" if self._cs.van else "")
+            txt += f"   ·   {len(self._cs.setups)} setups"
+            van = self._cs.van_from_files()
+            if van and van.upper() == self.bar.van.upper() and self._van_from:
+                txt += f"   ·   van {van} (from {self._van_from})"
+            elif van and van.upper() != self.bar.van.upper():
+                txt += f"   ·   the folder says van {van}"
+            elif van:
+                txt += f"   ·   {van}"
         self.camera_lbl.setText(txt)
 
     def _bar_changed(self):
@@ -398,7 +453,7 @@ class ExtrinsicScreen(QWidget):
             self._intr = None
             self.lens.clear(); self.lens_info.hide()
             return
-        self._from_capture = ("", "")
+        self._from_capture, self._site_cams = ("", ""), 0
         self._cs, self._intr, self._res, self._folder_cam = None, None, None, ""
         self._loaded, self._report = None, None
         self.folder.clear(); self.lens.clear(); self.setups.clear(); self.details.clear()
@@ -610,13 +665,26 @@ class ExtrinsicScreen(QWidget):
                 pass
         else:
             msg += "\n\nNo iVision .cal written (no setup with a van position)."
+        if self._site_cams > 1:
+            msg += "\n\nNext: press Next camera... for the next camera in this site folder."
         QMessageBox.information(self, "Saved", msg)
         self.status.emit(f"Saved: {out}")
         self._buttons()
 
     def _open_viewer(self):
         from src.viewer import open_viewer
-        open_viewer(self.folder.text().strip(), parent=self)
+        open_viewer(self._cs.folder if self._cs is not None else self.folder.text().strip(), parent=self)
+
+    def _next_camera(self):
+        """Pick the next camera from the same site folder (Derek, 2026-12-08)."""
+        left = self.unsaved()
+        if left and QMessageBox.question(
+                self, "Not saved", f"{left}\nGo to the next camera anyway?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        done = self._cs.camera if self._cs is not None else ""
+        self._load_folder(after=done)
 
     def _buttons(self, busy=None):
         if busy is None:
@@ -625,3 +693,5 @@ class ExtrinsicScreen(QWidget):
                                   and not busy)
         self.save_btn.setEnabled(self._res is not None and self._res.R_bc is not None and not busy)
         self.report_btn.setEnabled(bool(self._report) and not busy)
+        self.next_btn.setVisible(self._site_cams > 1)
+        self.next_btn.setEnabled(self._site_cams > 1 and not busy)

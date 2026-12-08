@@ -46,6 +46,7 @@ class _Call(QThread):
 
 class OldSchoolPanel(QWidget):
     want_photos = Signal(object, int, float)     # position folder, photos, seconds apart
+    finish_requested = Signal()                  # Finish collection pressed (the window asks and closes)
     busy_changed = Signal(bool)                  # a position is being collected (lock the camera)
     rated = Signal(object, dict)                 # position folder, what goes in its log
 
@@ -83,6 +84,8 @@ class OldSchoolPanel(QWidget):
         self.big = QLabel("")
         self.big.setWordWrap(True)
         self.save_btn = QPushButton("Save image")
+        self.finish_btn = QPushButton("Finish collection")
+        self.finish_btn.setToolTip("All cameras done: stop the POS recording and close Capture")
         self.result = QLabel("")
         self.result.setWordWrap(True)
         self.tally = QLabel("")
@@ -95,10 +98,13 @@ class OldSchoolPanel(QWidget):
         mid = QVBoxLayout(); mid.setSpacing(4)
         mid.addWidget(self.where); mid.addWidget(self.big); mid.addWidget(self.result); mid.addWidget(self.tally)
         row = QHBoxLayout(self); row.setContentsMargins(0, 0, 0, 0); row.setSpacing(SPACING * 2)
-        row.addLayout(lt, 2); row.addLayout(mid, 5); row.addWidget(self.save_btn, 2)
+        rt = QVBoxLayout(); rt.setSpacing(4)
+        rt.addWidget(self.save_btn); rt.addWidget(self.finish_btn)
+        row.addLayout(lt, 2); row.addLayout(mid, 5); row.addLayout(rt, 2)
 
     def _connect_signals(self) -> None:
         self.save_btn.clicked.connect(self.save_image)
+        self.finish_btn.clicked.connect(self.finish_requested.emit)
         self._poll.timeout.connect(self._tick)
 
     def _apply_styles(self) -> None:
@@ -115,6 +121,7 @@ class OldSchoolPanel(QWidget):
 
     def _load_initial_state(self) -> None:
         self.save_btn.setEnabled(False)
+        self.finish_btn.setEnabled(False)
         self._say_big("Pick the folder for the Old School photos.")
 
     # ── POS logger ───────────────────────────────────────────────────────────
@@ -299,6 +306,19 @@ class OldSchoolPanel(QWidget):
 
     def _sync(self) -> None:
         self.save_btn.setEnabled(self.can_save())
+        self.finish_btn.setEnabled(self.site is not None and not self.busy)
+
+    def finish_summary(self) -> str:
+        """Plain words for the Finish question: positions that passed per camera, and any camera short."""
+        if not self._after:
+            return "No positions were collected."
+        lines = [f"  {cam}: {self._passed.get(cam, 0)} passed" for cam in self._after]
+        short = [cam for cam in self._after if self._passed.get(cam, 0) < osc.MIN_POSITIONS]
+        txt = "Positions that passed:\n" + "\n".join(lines)
+        if short:
+            txt += (f"\n\n{', '.join(short)} {'has' if len(short) == 1 else 'have'} fewer than "
+                    f"{osc.MIN_POSITIONS} positions that passed.")
+        return txt
 
     def _run(self, fn, done) -> None:
         job = _Call(fn, self)

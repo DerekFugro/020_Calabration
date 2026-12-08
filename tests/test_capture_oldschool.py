@@ -231,3 +231,27 @@ def test_tally_five_to_seven_positions(app, n, words):
     p._camera, p._passed = "ROW", {"ROW": n}
     p._update_tally()
     assert p.tally.text().startswith(f"ROW: {n} position") and words in p.tally.text()
+
+
+def test_finish_collection_asks_then_closes(app, tmp_path, monkeypatch):
+    """Derek 2026-12-08: a Finish collection button; it asks (with what passed), then closes and
+    the POS recording is stopped cleanly."""
+    w, root = _window(app, tmp_path, monkeypatch)
+    try:
+        assert not w._os.finish_btn.isEnabled() or w._os.site is not None
+        assert wait(app, lambda: w._os.save_btn.isEnabled(), 15)
+        assert w._os.finish_btn.isEnabled()
+        w._os._mark_secs = 50
+        w._os.save_btn.click()
+        assert wait(app, lambda: w._os.busy, 5) and not w._os.finish_btn.isEnabled()   # not while logging
+        assert wait(app, lambda: not w._os.busy, 20) and w._os.finish_btn.isEnabled()
+        asked = []
+        w._ask_finish = lambda text: asked.append(text) or False                      # No: stays open
+        w._os.finish_btn.click()
+        assert "ROW: 1 passed" in asked[0] and "fewer than 5" in asked[0] and str(w._os.site) in asked[0]
+        assert not w._closing and not w._os.pos.bye
+        w._ask_finish = lambda text: True                                             # Yes
+        w._os.finish_btn.click()
+        assert w._closing and wait(app, lambda: w._os.pos.bye, 10) and not w._os.pos.killed
+    finally:
+        w.close()

@@ -169,7 +169,11 @@ straight into the tabs:
   2. **Calibrate lens** → main window on Load Intrinsic.
   3. **Collect Old School photos** → SurveyorCapture in Old School mode (Phase 8,
      `docs/capture/Capture_Phase.md`): POS light, Save image, 2-minute wait, rating.
-  4. **Camera position** → main window on Load Extrinsic.
+     When every camera is done, **Finish collection** asks (positions passed per camera)
+     and closes Capture, which stops the POS recording cleanly.
+  4. **Camera position** → main window on Load Extrinsic. Pick the site folder and the
+     camera from the list; van, camera and serial come from Capture's log; **Next
+     camera...** for the next one.
   5. Small link **Boards…** → main window on Boards.
 - Choices 2, 4 and 5 open the **same main window** (tabs Load Intrinsic, Load
   Extrinsic, Boards), so the lens made on Load Intrinsic is still used by Load

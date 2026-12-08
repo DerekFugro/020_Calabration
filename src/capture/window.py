@@ -238,6 +238,7 @@ class CaptureWindow(QMainWindow):
             self._os.want_photos.connect(self._os_take_photos)
             self._os.busy_changed.connect(self._os_busy)
             self._os.rated.connect(self._os_rated)
+            self._os.finish_requested.connect(self._os_finish)
 
     def _apply_styles(self) -> None:
         self.setStyleSheet(STYLESHEET_MAIN)
@@ -796,6 +797,24 @@ class CaptureWindow(QMainWindow):
         self.folder_edit.setText(str(site))
         self._os.start(site)
         self._sync_buttons()
+
+    def _ask_finish(self, text: str) -> bool:
+        """Finish collection: close Capture?  (Tests replace this.)"""
+        b = QMessageBox.question(self, "Finish collection", text,
+                                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                 QMessageBox.StandardButton.No)
+        return b == QMessageBox.StandardButton.Yes
+
+    def _os_finish(self) -> None:
+        """Finish collection (Derek, 2026-12-08): ask, then close; closing stops the POS recording cleanly."""
+        if self._os is None or self._os.busy:
+            return
+        site = self._os.site
+        text = ("Finish the Old School collection?\n\n" + self._os.finish_summary()
+                + "\n\nThis stops the POS recording and closes Capture."
+                + (f"\nEverything is saved in:\n{site}" if site else ""))
+        if self._ask_finish(text):
+            self.close()
 
     def _os_busy(self, busy: bool) -> None:
         """While a position is collected the camera can't change."""
