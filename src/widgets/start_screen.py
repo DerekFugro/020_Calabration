@@ -6,6 +6,8 @@
 
   Choices: Collect lens photos (SurveyorCapture, a separate program), Calibrate lens, Collect Old School photos (SurveyorCapture with the POS logger), Camera position, Boards.
   No van, camera or serial here: those are set in the window that opens.
+  Each button starts with "(Intrinsic)" or "(Extrinsic)" in yellow (Derek, 2026-12-08), so the
+  lens steps and the camera-position steps can be told apart at a glance.
 """
 
 from __future__ import annotations
@@ -13,16 +15,23 @@ from __future__ import annotations
 import html as _h
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from src.styles import STYLESHEET_MAIN
 
-CHOICES = [  # key, label, explanation, available now
-    ("capture", "Collect lens photos", "Live picture from a van camera; grab the board photos.", True),
-    ("intrinsic", "Calibrate lens", "Grade a camera's board photos and make its lens file.", True),
-    ("capture_os", "Collect Old School photos", "One camera at a time: a few photos and 1 minute of POS data at each position.", True),
-    ("extrinsic", "Camera position", "Old School photos -> the camera's angles, height and lever arms.", True),
+CHOICES = [  # key, label, explanation, available now, kind (shown in yellow before the label)
+    ("capture", "Collect lens photos", "Live picture from a van camera; grab the board photos.", True, "Intrinsic"),
+    ("intrinsic", "Calibrate lens", "Grade a camera's board photos and make its lens file.", True, "Intrinsic"),
+    ("capture_os", "Collect Old School photos", "One camera at a time: a few photos and 1 minute of POS data at each position.", True, "Extrinsic"),
+    ("extrinsic", "Camera position", "Old School photos -> the camera's angles, height and lever arms.", True, "Extrinsic"),
 ]
+TAG_COLOUR = "rgb(240,200,40)"     # the yellow of "(Intrinsic)" / "(Extrinsic)"
+
+
+def button_html(kind: str, label: str) -> str:
+    """'(Intrinsic) Collect lens photos' with the kind in yellow."""
+    return (f"<span style='color:{TAG_COLOUR}'>({_h.escape(kind)})</span>&nbsp; {_h.escape(label)}"
+            if kind else _h.escape(label))
 
 
 class StartScreen(QWidget):
@@ -56,8 +65,15 @@ class StartScreen(QWidget):
                               "from the usual list and serials are typed.")
         self.db_hint.setWordWrap(True); self.db_hint.hide()
         grid = QGridLayout()
-        for i, (key, label, why, ready) in enumerate(CHOICES):
-            b = QPushButton(label); b.setMinimumHeight(70); b.setEnabled(ready)
+        for i, (key, label, why, ready, kind) in enumerate(CHOICES):
+            # A QPushButton shows one colour only: a rich-text label inside it does the two colours.
+            # The button keeps the plain words (screen readers, tests); the label paints them.
+            b = QPushButton(); b.setMinimumHeight(70); b.setEnabled(ready)
+            b.setAccessibleName(f"({kind}) {label}" if kind else label)
+            words = QLabel(button_html(kind, label)); words.setTextFormat(Qt.TextFormat.RichText)
+            words.setAlignment(Qt.AlignmentFlag.AlignCenter); words.setObjectName("button_words")
+            words.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            inner = QHBoxLayout(b); inner.setContentsMargins(8, 4, 8, 4); inner.addWidget(words)
             b.setToolTip(why if ready else f"{why}  (Not available yet.)")
             note = QLabel(why if ready else f"{why}  Not available yet."); note.setWordWrap(True)
             note.setObjectName("note")
@@ -78,7 +94,8 @@ class StartScreen(QWidget):
         self.boards_btn.clicked.connect(lambda: self.chosen.emit("boards"))
 
     def _apply_styles(self) -> None:
-        self.setStyleSheet(STYLESHEET_MAIN + " QLabel#note { color: rgb(150,150,150); font-size: 8pt; }")
+        self.setStyleSheet(STYLESHEET_MAIN + " QLabel#note { color: rgb(150,150,150); font-size: 8pt; }"
+                           " QLabel#button_words { background: transparent; font-size: 11pt; }")
         self.title.setStyleSheet("font-size: 18pt; font-weight: bold;")
         self.db_hint.setStyleSheet("color: rgb(150,150,150); font-size: 8pt;")
 
